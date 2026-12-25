@@ -11,17 +11,17 @@ function estadoNuevo(def, sem) {
   return { id: def.id, sem, vc: 0, b: 0, ps, cs, cab: d.cab || null, orden: [], llen: [], asoma: [], fase: 'caja' };
 }
 const CAJA = (() => {
-  const z = q => Pixel.marca(q, -60, -52, 120, 104), M = 'stroke="#6b4a24" stroke-width="2"';
-  return `<svg viewBox="-60 -52 120 104" aria-hidden="true">${z(E(2, 44, 54, 7, TINTA, 'opacity=".2"') + P('M-46 -16H46L42 44H-42Z', '#c99f68', M) + P('M22 -15H45L41 43H20Z', '#b0854f') + P('M-45 -15H45L44.6 -11H-44.6Z', '#8a6236') + L('M-34 36H-20M-30 40H-24M26 -4H36', '#a97f4b', 2) + R(-31, 0, 62, 28, 0, '#fbfaf5', M))}<g class="tapa">${z(P('M-46 -16L-54 -38L-6 -34L0 -16Z', '#e6c493', M) + P('M46 -16L54 -38L6 -34L0 -16Z', '#d6b07a', M) + L('M-48 -33L-12 -30', '#f3dcb4', 2))}</g></svg>`;
+  const c = '#dba873', o = bo(lin(c), 1.6);
+  return `<svg viewBox="-60 -52 120 104" aria-hidden="true">${suelo_(3, 45, 58, 10) + P('M-46 -14H46L42.6 41Q42.4 44 39.4 44H-39.4Q-42.4 44 -42.6 41Z', c, o) + P('M-46 -14H46L42.6 41Q42.4 44 39.4 44H-39.4Q-42.4 44 -42.6 41Z', V.lin) + P('M-45 -14H45L44.4 -8Q0 -4 -44.4 -8Z', som(c, .35), 'opacity=".5"') + P('M-7 -14H7V-1L3.5 -3.6L0 -1L-3.5 -3.6L-7 -1Z', '#f7d9e0', bo('#c98a9c', 1)) + L('M-36 36H-22M-31 39.4H-24', som(c, .35), 1.6, 'opacity=".6"') + R(-32, 2, 64, 27, 5, CIRUELA, 'opacity=".15"') + R(-32, .6, 64, 27, 5, '#fff8ee', bo('#c9a2a6', 1.2))}<g class="tapa">${P('M-46 -14L-55 -35Q-55.6 -37 -53 -36.8L-7 -33Q-4 -32.6 -3.4 -30L0 -14Z', luz(c, .35), o) + P('M46 -14L55 -35Q55.6 -37 53 -36.8L7 -33Q4 -32.6 3.4 -30L0 -14Z', luz(c, .18), o) + L('M-49 -33L-12 -30', '#fff4d8', 1.8, 'opacity=".8"')}</g></svg>`;
 })();
 const ICO = Object.fromEntries(Object.entries({
-  lampara: L('M7 21H19M13 21L9 13L14 8', TINTA, 2) + P('M11 3L21 9.6L15 15Q10 13 9 6Z', '#dba726', `stroke="${TINTA}" stroke-width="1.5"`),
-  deshacer: L('M4.5 9.5H15A5 5 0 0 1 15 19.5H9', TINTA, 2.4) + P('M9.5 3.5V15.5L2.5 9.5Z', TINTA),
-  menu: R(3, 5, 18, 3, 0, TINTA) + R(3, 11, 18, 3, 0, TINTA) + R(3, 17, 18, 3, 0, TINTA),
-}).map(([k, s]) => [k, `<svg viewBox="0 0 24 24">${Pixel.marca(s, 0, 0, 24, 24, 1.5)}</svg>`]));
+  lampara: P('M12 2.4Q5.6 2.6 5.4 8.8Q5.4 11.8 8 14.2Q8.8 15 9 16.6H15Q15.2 15 16 14.2Q18.6 11.8 18.6 8.8Q18.4 2.6 12 2.4Z', '#f8cf6a', bo(CIRUELA, 1.6)) + L('M9.6 19.2H14.4M10.6 21.8H13.4', CIRUELA, 1.8) + L('M8.4 8.6Q8.6 5.8 11 5.2', '#fffaf0', 1.5),
+  deshacer: L('M5 9.4H14.6A5 5 0 0 1 14.6 19.4H9.4', CIRUELA, 2.7) + L('M9.4 4.6L4.6 9.4L9.4 14.2', CIRUELA, 2.7),
+  menu: L('M4.6 6.4H19.4M4.6 12H19.4M4.6 17.6H19.4', CIRUELA, 2.8),
+}).map(([k, s]) => [k, `<svg viewBox="0 0 24 24">${s}</svg>`]));
 
 /** Cada capítulo tiene su tapete: el fondo cambia según avanza la partida. */
-const TAPETES = [['#8fb3a5', '#7fa496', '#6f9486'], ['#b7aed0', '#a79dc3', '#8d82ad'], ['#e2b89d', '#d5a78a', '#b98869'], ['#9db5cf', '#8da6c2', '#7690ae'], ['#d8c48f', '#c9b47c', '#a99257'], ['#7f79a3', '#726c96', '#5b557d']];
+const TAPETES = [['#bfe3d6', '#a9d6c8', '#fff8ee'], ['#d6cbf0', '#c4b6e6', '#fff8ee'], ['#fbd5c4', '#f4c0ab', '#fff8ee'], ['#c5dff2', '#aecfe8', '#fff8ee'], ['#f8e5b4', '#efd693', '#fff8ee'], ['#c3b4de', '#b1a0d0', '#fff8ee']];
 /** Dos piezas son gemelas si a la vista son la misma, aunque cambie un poco el tamaño o el tono. */
 const gemelaDe = p => ['m', 'color', 'forma', 'agujeros', 'estampado', 'motivo', 'sup', 'punta', 'lleno', 'silueta'].map(k => p[k]).join();
 
@@ -93,7 +93,7 @@ class Mesa {
     let [x, y] = s; y += ajusteY(p, c, q); const fuera = p.ap || this.asoma.has(p.i);
     if (fuera) { if (q.eje === 'x') y -= 10; else if (q.eje) x -= q.eje === 'c' ? 9 : 10; else { x += 7; y -= 8; } }
     if (this.abre && this.abre.ci === p.en) { const d = i - this.abre.idx; if (Math.abs(d) <= 1) { const m = d < 0 ? -5 : d > 0 ? 5 : 0; if (q.eje === 'x') x += m; else y += m; } }
-    return { x: g_.cx + x, y: g_.cy + y, k: q.k, r: p.pend && p.det === 'giro' ? p.ang : 0, v: 'hueco', ancho: q.eje === 'y' ? q.w - 8 : 0 };
+    return { x: g_.cx + x, y: g_.cy + y, k: q.k, r: p.pend && p.det === 'giro' ? p.ang : 0, v: 'hueco', ancho: 0 };
   }
   pinta(p, L_) {
     const n = this.n[p.i], u = this.g.u, q = L_.ancho ? { ...p, madeja: L_.ancho } : p, k = [L_.v, p.pend, L_.ancho, u, Ajuste.marcas, L_.r || 0].join();
@@ -115,10 +115,10 @@ class Mesa {
   }
   pintaTodo(ms = 160) { this.geo(this.fantasmaIdx); this.pintaCajon(); this.est.ps.forEach(p => { if (!this.man || !this.man.ids.includes(p.i)) this.mueve(p, ms); }); this.pintaRegla(); this.pintaFranja(); }
   pintaCajon() {
-    const { def, est, g: g_, G } = this, u = g_.u, H = g_.hc, s = Pixel.escena(() => {
+    const { def, est, g: g_, G } = this, u = g_.u, H = g_.hc, s = (() => {
       let s = fondoCajon(def, est, G, H); est.cab && est.cab.filter(c => (c.b || 0) === est.b).forEach(c => { s += cabecera(c, est, H); });
       G.forEach((q, i) => { if (q && q.eje === 'c') s += cabCarril(est, i, q); }); return s;
-    }, -10, -10, ANCHO + 20, H + 20);
+    })();
     if (this._f !== s + u) { this._f = s + u; this.fondo.innerHTML = `<svg viewBox="-10 -10 ${ANCHO + 20} ${H + 20}" style="left:${-10 * u}px;top:${-10 * u}px;width:${(ANCHO + 20) * u}px;height:${(H + 20) * u}px" aria-hidden="true">${s}</svg>`; }
     const r = [], d = [];
     G.forEach((q, i) => {

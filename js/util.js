@@ -39,6 +39,7 @@ function azar(semilla) {                            // mulberry32
 const lim = (v, a, b) => Math.max(a, Math.min(b, v));
 const mezcla = (a, b, t) => a + (b - a) * t;
 const dist = (x1, y1, x2, y2) => Math.hypot(x1 - x2, y1 - y2);
+const rep = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 const r1 = v => Math.round(v * 10) / 10;
 const mayus = s => s.charAt(0).toUpperCase() + s.slice(1);
 const NUM = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho'];
@@ -62,23 +63,27 @@ function ok(L, C, H) {
   _memo.set(k, v);
   return v;
 }
+/* La luz de este taller es crema y la sombra, ciruela: ningún dibujo se aclara con blanco ni se oscurece con negro. */
+const CIRUELA = '#4b2c63', CREMITA = '#fff4d8';
+const _hex3 = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), _mz = new Map();
+/** Mezcla de dos colores hexadecimales. */
+function mz(a, b, t) { const k = a + b + t; let v = _mz.get(k); if (v) return v; const p = _hex3(a), q = _hex3(b); v = '#' + p.map((x, i) => Math.round(x + (q[i] - x) * t).toString(16).padStart(2, '0')).join(''); if (_mz.size > 4000) _mz.clear(); _mz.set(k, v); return v; }
+const luz = (c, t = .3) => mz(c, CREMITA, t), som = (c, t = .3) => mz(c, CIRUELA, t), lin = c => som(c, .42);
 /** Familia de tonos de un mismo material: base, luz, sombra, contorno y fondo de agujero. */
-function tinte([L, C, H]) {
-  return { b: ok(L, C, H), l: ok(Math.min(.985, L + .11), C * .8, H), s: ok(L - .1, C, H), o: ok(Math.max(.16, L - .25), C * .85, H), p: ok(Math.max(.12, L - .34), C * .6, H), claro: L > .8 };
-}
+function tinte([L, C, H]) { const b = ok(L, C, H); return { b, l: luz(b, .42), s: som(b, .2), o: som(b, .46), p: som(b, .7), claro: L > .8 }; }
 
 /* Seis familias que nadie discutiría, separadas en tono y en claridad. */
 const FAM = {
-  rojo: { n: 'Rojo', t: [[.51, .17, 26], [.45, .155, 22], [.55, .175, 29]] },
-  amarillo: { n: 'Amarillo', t: [[.84, .15, 90], [.78, .148, 84], [.89, .13, 96]] },
-  verde: { n: 'Verde', t: [[.40, .085, 156], [.66, .09, 148], [.34, .07, 160]] },
-  azul: { n: 'Azul', t: [[.46, .13, 258], [.53, .13, 252], [.42, .12, 262]] },
-  morado: { n: 'Morado', t: [[.35, .11, 318], [.65, .115, 312], [.31, .09, 322]] },
-  blanco: { n: 'Blanco', t: [[.95, .008, 95], [.91, .008, 250], [.97, .006, 95]] },
+  rojo: { n: 'Rojo', t: [[.59, .19, 16], [.52, .175, 20], [.66, .17, 22]] },
+  amarillo: { n: 'Amarillo', t: [[.83, .152, 84], [.78, .15, 72], [.89, .13, 94]] },
+  verde: { n: 'Verde', t: [[.60, .12, 152], [.73, .125, 142], [.50, .095, 160]] },
+  azul: { n: 'Azul', t: [[.65, .125, 244], [.72, .1, 232], [.54, .135, 256]] },
+  morado: { n: 'Morado', t: [[.52, .155, 303], [.67, .125, 308], [.45, .14, 298]] },
+  blanco: { n: 'Blanco', t: [[.955, .02, 85], [.92, .018, 60], [.975, .012, 95]] },
 };
 const COLORES = Object.keys(FAM);
 /* Colores de oficio: solo en degradados, obras y piezas donde el color no cuenta. */
-const EXTRA = { teja: [.6, .135, 42], turquesa: [.63, .095, 200], naranja: [.72, .15, 58], rosa: [.74, .1, 8], tierra: [.47, .075, 60], salvia: [.68, .06, 142], arena: [.82, .05, 85] };
+const EXTRA = { teja: [.66, .145, 42], turquesa: [.66, .095, 194], naranja: [.75, .145, 58], rosa: [.79, .105, 5], tierra: [.55, .08, 58], salvia: [.72, .07, 142], arena: [.86, .055, 85] };
 const lchDe = p => p.lch || (p.color ? FAM[p.color].t[p.tono || 0] : [.6, .02, 250]);
 
 /* ---------- tiempo ---------- */

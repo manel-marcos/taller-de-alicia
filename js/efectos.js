@@ -7,8 +7,8 @@ const FX = {
 
   monta() {
     this.c = el('canvas', { id: 'fx', 'aria-hidden': 'true' }); document.body.append(this.c); this.x = this.c.getContext('2d');
-    /* El lienzo tiene pocas casillas y se amplía sin suavizar: cada partícula sale ya en píxeles. */
-    const mide = () => { this.dpr = 1 / Math.max(2, Math.round(Math.min(innerWidth / 360, innerHeight / 560) * 1.6)); this.c.width = Math.ceil(innerWidth * this.dpr); this.c.height = Math.ceil(innerHeight * this.dpr); this.c.style.width = this.c.width / this.dpr + 'px'; this.c.style.height = this.c.height / this.dpr + 'px'; };
+    /* Nítido sin pasarse: más allá de 1,5 puntos por píxel la diferencia no se ve y el iPad trabaja el doble. */
+    const mide = () => { this.dpr = Math.min(devicePixelRatio || 1, 1.5); this.c.width = Math.ceil(innerWidth * this.dpr); this.c.height = Math.ceil(innerHeight * this.dpr); };
     addEventListener('resize', mide); mide();
   },
   _echa(p) { if (this.ps.length > 460) this.ps.shift(); this.ps.push(p); if (!this.corre) { this.corre = true; this.t = performance.now(); requestAnimationFrame(t => this._paso(t)); } },
@@ -27,16 +27,18 @@ const FX = {
     const v = p.v, s = p.s, al = v < .12 ? 1 : 1 - ((v - .12) / .88) ** 2.2;
     x.save(); x.globalAlpha = al * (p.al || 1); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = x.strokeStyle = p.c; x.lineCap = 'round';
     switch (p.f) {
-      case 'chispa': { const r = s * (1 - v * .75), q = r * .2; x.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, m = i % 2 ? q : r; x.lineTo(m * Math.cos(a), m * Math.sin(a)); } x.fill(); break; }
+      case 'chispa': { const r = s * (1 - v * .7), q = r * .16; x.beginPath(); x.moveTo(r, 0); for (let i = 1; i <= 4; i++) { const a = i * Math.PI / 2, m = a - Math.PI / 4; x.quadraticCurveTo(q * Math.cos(m), q * Math.sin(m), r * Math.cos(a), r * Math.sin(a)); } x.fill(); break; }
+      case 'flor': { const r = s * .42; for (let i = 0; i < 5; i++) { const a = i * 1.2566; x.beginPath(); x.arc(r * Math.cos(a), r * Math.sin(a), r * .8, 0, 7); x.fill(); } x.fillStyle = '#fff4d8'; x.beginPath(); x.arc(0, 0, r * .55, 0, 7); x.fill(); break; }
+      case 'corazon': x.beginPath(); x.moveTo(0, s * .7); x.bezierCurveTo(-s * 1.2, -s * .1, -s * .5, -s, 0, -s * .3); x.bezierCurveTo(s * .5, -s, s * 1.2, -s * .1, 0, s * .7); x.fill(); break;
       case 'anillo': x.globalAlpha = (1 - v) * .85; x.lineWidth = Math.max(.5, p.w * (1 - v)); x.beginPath(); x.arc(0, 0, s * (1 - (1 - v) ** 3), 0, 7); x.stroke(); break;
       case 'marco': { const k = s * (1 - (1 - v) ** 3); x.globalAlpha = (1 - v) * .9; x.lineWidth = Math.max(.5, p.w * (1 - v)); x.beginPath(); x[x.roundRect ? 'roundRect' : 'rect'](-p.an / 2 - k, -p.al2 / 2 - k, p.an + k * 2, p.al2 + k * 2, 8 + k); x.stroke(); break; }
       case 'fibra': x.lineWidth = Math.max(1, s * .22); x.beginPath(); x.moveTo(-s, 0); x.quadraticCurveTo(0, Math.sin(v * 9 + p.fase) * s * .9, s, 0); x.stroke(); break;
-      case 'papel': x.scale(1, Math.cos(v * 13 + p.fase)); x.fillRect(-s * .6, -s * .4, s * 1.2, s * .8); break;
+      case 'papel': x.scale(1, Math.cos(v * 13 + p.fase)); x.beginPath(); x[x.roundRect ? 'roundRect' : 'rect'](-s * .6, -s * .4, s * 1.2, s * .8, s * .16); x.fill(); break;
       case 'vidrio': x.beginPath(); x.moveTo(0, -s); x.lineTo(s * .55, 0); x.lineTo(0, s); x.lineTo(-s * .55, 0); x.fill(); x.fillStyle = '#fff'; x.globalAlpha *= .65; x.beginPath(); x.moveTo(0, -s); x.lineTo(-s * .55, 0); x.lineTo(0, 0); x.fill(); break;
       case 'gota': { const r = s * .55 * (1 - v * .3); x.rotate(Math.atan2(p.vy, p.vx) - p.a + Math.PI / 2); x.beginPath(); x.arc(0, r * .3, r, 0, Math.PI); x.quadraticCurveTo(-r * .7, -r * .9, 0, -r * 1.9); x.quadraticCurveTo(r * .7, -r * .9, r, r * .3); x.fill(); break; }
       case 'viruta': x.lineWidth = Math.max(1, s * .3); x.beginPath(); x.arc(0, 0, s * .7, 0, 4.2); x.stroke(); break;
       case 'polvo': x.globalAlpha = (1 - v) * .34; x.beginPath(); x.arc(0, 0, s * (.5 + v * 1.1), 0, 7); x.fill(); break;
-      case 'boton': { x.scale(1, .55 + .45 * Math.abs(Math.cos(v * 8 + p.fase))); x.beginPath(); x.arc(0, 0, s * .62, 0, 7); x.fill(); x.fillStyle = 'rgba(20,26,34,.55)'; for (const q of [-1, 1]) { x.beginPath(); x.arc(q * s * .2, 0, s * .1, 0, 7); x.fill(); } break; }
+      case 'boton': { x.scale(1, .55 + .45 * Math.abs(Math.cos(v * 8 + p.fase))); x.beginPath(); x.arc(0, 0, s * .62, 0, 7); x.fill(); x.fillStyle = 'rgba(75,44,99,.6)'; for (const q of [-1, 1]) { x.beginPath(); x.arc(q * s * .2, 0, s * .1, 0, 7); x.fill(); } break; }
       case 'luz': { x.globalAlpha = (1 - v) * .5; const r = s * (.6 + v * .6), g_ = x.createRadialGradient(0, 0, 0, 0, 0, r); g_.addColorStop(0, p.c); g_.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g_; x.fillRect(-r, -r, r * 2, r * 2); break; }
     }
     x.restore();
@@ -68,7 +70,7 @@ const FX = {
   estela(x, y, col, e = 1) { if (Math.random() < .5) this.estalla(x, y, { f: 'chispa', n: 1, v: .6, g: .02, s: 4, c: [tinte(col).l, '#fff'], vida: 380, ancho: 20 * e, alto: 20 * e, e }); },
   /** Lluvia de trocitos de material desde una línea (la junta del mueble) o desde arriba. */
   fiesta(r, cols, e = 1, n = 70, dir = Math.PI / 2) {
-    this.estalla(r.left + r.width / 2, r.top + r.height / 2, { f: ['papel', 'boton', 'chispa', 'fibra'], c: cols, n, ancho: r.width, alto: r.height, dir, abre: 2.4, v: 10, sube: dir > 0 && dir < 3 ? 4 : 1, g: .2, roce: .95, s: 8, vida: 1500, reparte: 130, e });
+    this.estalla(r.left + r.width / 2, r.top + r.height / 2, { f: ['papel', 'boton', 'flor', 'chispa', 'fibra'], c: cols, n, ancho: r.width, alto: r.height, dir, abre: 2.4, v: 10, sube: dir > 0 && dir < 3 ? 4 : 1, g: .2, roce: .95, s: 8, vida: 1500, reparte: 130, e });
   },
   polvo(r, e = 1, n = 16) { this.estalla(r.left + r.width / 2, r.top + r.height / 2, { f: 'polvo', c: ['#fff', '#efe3cc'], n, ancho: r.width, alto: r.height, v: 2.4, g: -.01, s: 15, vida: 700, e }); },
 

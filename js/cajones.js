@@ -18,7 +18,6 @@ const CAPITULOS = [
 const C4 = ['rojo', 'amarillo', 'verde', 'azul'], C5 = [...C4, 'morado'], C6 = [...C5, 'blanco'], C3 = ['rojo', 'amarillo', 'azul'];
 const FORMAS = ['redondo', 'cuadrado', 'hexagonal', 'flor'], AGS = [2, 3, 4, 'pie'];
 const cumple = (p, q) => Object.keys(q).every(k => p[k] === q[k]);
-const rep = (n, f) => Array.from({ length: n }, (_, i) => f(i));
 const comps = (l, huecos, b = 0) => l.map(([rot, pide]) => ({ tipo: 'comp', rot, pide, huecos, b }));
 /** Llega con un detalle sin rematar: n piezas elegidas entre las que admite `si`. */
 function detalles(r, ps, n, det, si = () => true) {
@@ -43,18 +42,21 @@ function surtido(m, color, i, r) {
   return cortas(p);
 }
 
+/** Un cajón guardado antes de que su encargo se acortara conserva sus bandejas y sus vuelcos. */
+function defPara(def, est) {
+  if (def.gen || def.libre || !est) return def; const b = Math.max(0, ...est.cs.map(c => c.b || 0)), v = 1 + Math.max(0, ...est.ps.map(p => p.vu || 0)); return !!b === !!def.bandejas && v === (def.vuelcos || 1) ? def : { ...def, bandejas: b ? 1 : 0, vuelcos: v };
+}
 const NIVELES = [
   /* ---------------- 1. Botones: agrupar ---------------- */
   { id: '1.1', t: 'Tres colores', regla: 'Por color', imp: 'Por color', mat: 'cosas de costura', demo: 'arrastra', haz() {
     const cs = comps(C3.map(c => [FAM[c].n, { color: c }]), 4), ps = C3.flatMap(c => [{ m: 'botón', color: c, tono: 0, agujeros: 4, d: 44 }, { m: 'ovillo', color: c, tono: 0 }, { m: 'washi', color: c, tono: 0, estampado: 'liso' }, { m: 'cuenta', color: c, tono: 0, forma: 'redonda', sup: 'lisa' }]);
     return { cs, ps: conFijas(ps, cs, 1) };
   } },
-  { id: '1.2', t: 'Cinco colores', regla: 'Por color', imp: 'Por color', mat: 'cosas de costura', demo: 'toques', haz(r) {
-    const cs = comps(C5.map(c => [FAM[c].n, { color: c }]), 4), ps = C5.flatMap(c => [{ m: 'botón', color: c, tono: 0, agujeros: 4, d: 46 }, { m: 'botón', color: c, tono: 1, agujeros: 2, forma: 'flor', d: 32 }, { m: 'cuenta', color: c, tono: 0, forma: 'cubo' }, { m: 'ovillo', color: c, tono: 1 }]);
-    ps.filter(p => p.d === 46).slice(0, 2).forEach(p => { p.fija = 1; });
-    return { cs, ps: detalles(r, detalles(r, ps, 3, 'giro', p => p.m === 'botón'), 2, 'suelto', p => p.m === 'ovillo') };
+  { id: '1.2', t: 'Tarros mezclados', regla: 'Por color', imp: 'Por color', mat: 'botones', pz: { t: 'tarros', piel: 'botón', colores: 4, vacios: 2, min: 6 }, haz(r) {
+    const cs = comps(C5.map(c => [FAM[c].n, { color: c }]), 4), ps = C5.flatMap((c, j) => rep(4, i => ({ m: 'botón', color: c, tono: i % 2, agujeros: [4, 2, 3, 4][i], forma: FORMAS[(i + j) % 4], d: i % 2 ? 36 : 44 })));
+    return { cs, ps };
   } },
-  { id: '1.3', t: 'Mira los agujeros', regla: 'Por agujeros', imp: 'Por agujeros', mat: 'botones', haz(r) {
+  { id: '1.3', t: 'Botones con sorpresa', regla: 'Por agujeros', imp: 'Por agujeros', mat: 'botones', pz: { t: 'punto', piel: 'botón', fig: 'gato', n: 8 }, haz(r) {
     const cs = comps([['Dos', { agujeros: 2 }], ['Cuatro', { agujeros: 4 }], ['De pie', { agujeros: 'pie' }]], 8);
     const ps = [2, 4, 'pie'].flatMap(a => rep(8, i => ({ m: 'botón', agujeros: a, color: C5[(i + (a === 4 ? 2 : 0)) % 5], tono: i > 4 ? 1 : 0, d: 44 })));
     return { cs, ps: detalles(r, ps, 5, 'giro', p => p.agujeros !== 'pie') };
@@ -64,21 +66,21 @@ const NIVELES = [
     return { ps: detalles(r, ps, 5, 'giro', p => p.agujeros !== 'pie') };
   } },
   /* ---------------- 2. Hilos: graduar ---------------- */
-  { id: '2.1', t: 'Siete azules', regla: 'Del más oscuro al más claro', imp: 'De oscuro a claro', mat: 'ovillos', alto: 1, demo: 'canto', haz() {
+  { id: '2.1', t: 'Siete azules', regla: 'Del más oscuro al más claro', imp: 'De oscuro a claro', mat: 'ovillos', dir: ['Más oscuro', 'Más claro'], demo: 'canto', haz() {
     const ps = rep(7, i => ({ m: 'ovillo', nc: 'azul', lch: [.3 + i * .09, .05 + .085 * Math.sin((i + 1) / 8 * Math.PI), 250], v: i, fija: i === 0 || i === 6 ? 1 : 0, sitio: i }));
     return { cs: [{ tipo: 'carril', pide: {}, n: 7, w: 328 }], ps };
   } },
-  { id: '2.2', inv: 1, t: 'De fina a gruesa', regla: 'De la más fina a la más gruesa', imp: 'De fina a gruesa', mat: 'lanas y cordones', mats: ['lanas', 'cordones'], alto: 1, vuelcos: 2, bandejas: 1, haz(r) {
+  { id: '2.2', inv: 1, t: 'De fina a gruesa', regla: 'De la más fina a la más gruesa', imp: 'De fina a gruesa', mat: 'lanas y cordones', mats: ['lanas', 'cordones'], dir: ['Más fina', 'Más gruesa'], vuelcos: 2, haz(r) {
     const G = [3, 4, 5.5, 7.5, 10, 13.5, 18, 24.5], col = [['teja', 'azul', 'amarillo', 'verde', 'rosa', 'turquesa', 'morado', 'naranja'], ['azul', 'rojo', 'tierra', 'turquesa', 'amarillo', 'morado', 'verde', 'teja']];
     const lch = c => EXTRA[c] || FAM[c].t[0];
     const ps = [0, 1].flatMap(b => detalles(r, G.map((q, i) => ({ m: 'hebra', grosor: q, trenza: b, nc: col[b][i], lch: lch(col[b][i]), v: i, b, vu: b, fija: i ? 0 : 1, sitio: i })), 3, 'suelto', p => p.grosor > 5));
-    return { cs: [0, 1].map(b => ({ tipo: 'carril', pide: { b }, n: 8, w: 328, b })), ps };
+    return { cs: [0, 1].map(b => ({ tipo: 'carril', pide: { b }, n: 8, w: 328 })), ps };
   } },
-  { id: '2.3', t: 'Dos gamas mezcladas', regla: 'Dos gamas, de oscuro a claro', imp: 'Tejas y azules', mat: 'ovillos', alto: 1, haz(r) {
+  { id: '2.3', t: 'Dos gamas mezcladas', regla: 'Dos gamas, de oscuro a claro', imp: 'Tejas y azules', mat: 'ovillos', alto: 1, dir: ['Más oscuro', 'Más claro'], haz(r) {
     const gama = (k, n, H, C, bd) => rep(7, i => ({ m: 'ovillo', gama: k, nc: n, lch: [.34 + i * .085, C * (.55 + .45 * Math.sin((i + 1) / 8 * Math.PI)), H], banda: bd, v: i, fija: i ? 0 : 1, sitio: i }));
     return { cs: ['teja', 'azul'].map(k => ({ tipo: 'carril', pide: { gama: k }, n: 7, w: 160 })), ps: detalles(r, [...gama('teja', 'teja', 42, .13, 0), ...gama('azul', 'azul', 246, .12, 1)], 5, 'suelto') };
   } },
-  { id: '2.4', inv: 1, t: 'Dos caminos desde el amarillo', regla: 'Dos caminos, de claro a oscuro', imp: 'Desde el amarillo', mat: 'ovillos', alto: 1, haz(r) {
+  { id: '2.4', inv: 1, t: 'Dos caminos desde el amarillo', regla: 'Dos caminos, de claro a oscuro', imp: 'Desde el amarillo', mat: 'ovillos', alto: 1, dir: ['Más claro', 'Más oscuro'], haz(r) {
     const A = [96, 122, 146, 170, 192, 216, 240, 262], B = [92, 76, 60, 45, 30, 12, 345, 320];
     const cam = (k, hs, bd, ns) => hs.map((H, i) => ({ m: 'ovillo', gama: k, nc: ns[i], lch: [.88 - i * .07, i ? .135 : .15, H], banda: bd, v: i, fija: i ? 0 : 1, sitio: i }));
     return { cs: ['fresco', 'cálido'].map(k => ({ tipo: 'carril', pide: { gama: k }, n: 8, w: 160 })),
@@ -90,7 +92,7 @@ const NIVELES = [
     const ps = TEMAS.flatMap((t, j) => motivosDe(t).map((k, i) => ({ m: 'papel', tema: t, motivo: k, estampado: 'liso', nc: '', lch: EXTRA[cols[(i * 2 + j) % 6]] })));
     return { cs, ps: detalles(r, conFijas(ps, cs, 1), 5, 'suelto') };
   } },
-  { id: '3.2', t: 'Cinco estampados', regla: 'Por estampado', imp: 'Por estampado', mat: 'rollos de washi', haz(r) {
+  { id: '3.2', t: 'Mosaico de papel', regla: 'Por estampado', imp: 'Por estampado', mat: 'rollos de washi', pz: { t: 'punto', piel: 'papel', fig: 'casa', n: 10 }, haz(r) {
     const e = ['liso', 'rayas', 'topos', 'vichy', 'zigzag'];
     return { cs: comps(e.map(x => [mayus(x), { estampado: x }]), 4), ps: detalles(r, e.flatMap((x, j) => rep(4, i => ({ m: 'washi', estampado: x, color: C6[(i + j) % 6], tono: i % 2 }))), 6, 'suelto') };
   } },
@@ -103,16 +105,16 @@ const NIVELES = [
     return { ps: S.flatMap((s, i) => C6.map((c, j) => ({ m: 'recorte', silueta: s, color: c, tono: 0, estampado: F[(i + j) % 3] }))) };
   } },
   /* ---------------- 4. Cuentas: cruzar ---------------- */
-  { id: '4.1', t: 'Tres por tres', regla: 'Color y forma', imp: 'Por color y forma', mat: 'cuentas', demo: 'cruza', haz() {
+  { id: '4.1', t: 'La estantería de Inés', regla: 'Color y forma', imp: 'Por color y forma', mat: 'cuentas', pz: { t: 'estante', nf: 2, nc: 3, fijas: 1, directas: 2 }, haz() {
     const F = ['redonda', 'cubo', 'lágrima'], ps = F.flatMap(f => C3.flatMap(c => rep(2, () => ({ m: 'cuenta', forma: f, color: c, tono: 0 }))));
     ps.filter(p => p.forma === 'redonda' && p.color === 'rojo').forEach(p => { p.fija = 1; });
     return { ...rejilla('color', C3, 'forma', F, 2), ps };
   } },
-  { id: '4.2', t: 'Un hueco para cada una', regla: 'Color y forma', imp: 'Por color y forma', mat: 'cuentas', haz(r) {
+  { id: '4.2', t: 'Un hueco para cada una', regla: 'Color y forma', imp: 'Por color y forma', mat: 'cuentas', demo: 'cruza', haz(r) {
     const F = ['redonda', 'cubo', 'lágrima', 'canutillo'];
     return { ...rejilla('color', C4, 'forma', F, 1), ps: detalles(r, F.flatMap(f => C4.map(c => ({ m: 'cuenta', forma: f, color: c, tono: 0 }))), 5, 'vaho', p => p.forma !== 'canutillo') };
   } },
-  { id: '4.3', t: 'Tamaño y color', regla: 'Tamaño y color', imp: 'Por tamaño y color', mat: 'cuentas', haz(r) {
+  { id: '4.3', t: 'Siete colores, nueve tarros', regla: 'Tamaño y color', imp: 'Por tamaño y color', mat: 'cuentas', pz: { t: 'tarros', piel: 'cuenta', colores: 7, vacios: 2, min: 17 }, haz(r) {
     const T = ['pequeña', 'mediana', 'grande'], D = [20, 28, 40], c4 = ['rojo', 'amarillo', 'azul', 'blanco'];
     return { ...rejilla('tam', T, 'color', c4, 2), ps: detalles(r, c4.flatMap(c => T.flatMap((t, j) => rep(2, i => ({ m: 'cuenta', forma: 'redonda', color: c, tono: i, tam: t, d: D[j] })))), 6, 'vaho') };
   } },
@@ -141,16 +143,15 @@ const NIVELES = [
     return { cs, ps: detalles(r, conFijas(ps, cs, 2), 5, 'giro', p => p.m === 'tubo') };
   } },
   /* ---------------- 6. La gran mesa: reunir ---------------- */
-  { id: '6.1', t: 'Cada cosa con los suyos', regla: 'Por material', imp: 'Por material', mat: 'piezas de todo tipo', vuelcos: 2, bandejas: 1, demo: 'toques2', haz(r) {
+  { id: '6.1', t: 'Cada cosa con los suyos', regla: 'Por material', imp: 'Por material', mat: 'piezas de todo tipo', demo: 'toques2', haz(r) {
     const M = ['botón', 'ovillo', 'cuenta', 'washi', 'pincel', 'tubo'], N = ['Botones', 'Ovillos', 'Cuentas', 'Washi', 'Pinceles', 'Tubos'];
-    return { cs: [0, 1].flatMap(b => comps(M.map((m, i) => [N[i], { m, b }]), 4, b)),
-      ps: [0, 1].flatMap(b => detalles(r, M.flatMap((m, j) => rep(4, i => { const p = surtido(m, C6[(i * 2 + j + b) % 6], i + b, r); if (m === 'botón') p.d = [34, 44][i % 2]; if (m === 'washi') p.estampado = ['liso', 'rayas', 'topos', 'zigzag'][(i + b) % 4]; return Object.assign(p, { b, vu: b }); })), 4, 'giro', p => p.m === 'botón' || p.m === 'tubo' || p.m === 'pincel')) };
+    return { cs: comps(M.map((m, i) => [N[i], { m }]), 4), ps: detalles(r, M.flatMap((m, j) => rep(4, i => { const p = surtido(m, C6[(i * 2 + j) % 6], i, r); if (m === 'botón') p.d = [34, 44][i % 2]; if (m === 'washi') p.estampado = ['liso', 'rayas', 'topos', 'zigzag'][i]; return p; })), 5, 'giro', p => p.m === 'botón' || p.m === 'tubo' || p.m === 'pincel') };
   } },
   { id: '6.2', inv: 1, t: 'El muestrario de hilos', regla: 'Por color, de claro a oscuro', imp: 'Muestrario de hilos', mat: 'ovillos', haz() {
     const F = [['Rojo', 26, [.70, .60, .50, .40], .15], ['Amarillo', 90, [.94, .85, .76, .67], .13], ['Verde', 152, [.80, .68, .56, .44], .1], ['Azul', 252, [.80, .68, .56, .44], .115], ['Morado', 312, [.80, .68, .56, .44], .115], ['Gris', 250, [.92, .80, .68, .56], .004]];
     return { cs: F.map(([n]) => ({ tipo: 'carril', eje: 'c', rot: n, pide: { gama: n }, n: 4, w: 54 })), ps: F.flatMap(([n, H, ls, C], b) => ls.map((l, i) => ({ m: 'ovillo', gama: n, nc: n === 'Gris' && !i ? 'blanco' : n.toLowerCase(), lch: [l, i === 0 && n === 'Amarillo' ? .07 : C, H], banda: b, v: i, fija: i === 1 ? 1 : 0, sitio: i }))) };
   } },
-  { id: '6.3', t: 'El taller por colores', regla: 'Material y color', imp: 'Por material y color', mat: 'piezas de todo tipo', vuelcos: 2, bandejas: 1, haz(r) {
+  { id: '6.3', t: 'El escaparate', regla: 'Material y color', imp: 'Por material y color', mat: 'piezas de todo tipo', vuelcos: 2, bandejas: 1, pz: { t: 'estante', nf: 3, nc: 4, fijas: 1, directas: 1, min: 4, max: 10 }, haz(r) {
     const M = [['botón', 'ovillo', 'cuenta', 'washi'], ['pincel', 'tubo', 'tarro', 'lápiz']];
     const a = rejilla('color', C6, 'm', M[0], 1, 0), b = rejilla('color', C6, 'm', M[1], 1, 1);
     return { cs: [...a.cs, ...b.cs], cab: [...a.cab, ...b.cab], ps: M.flatMap((l, k) => { const ps = l.flatMap(m => C6.map(c => Object.assign(surtido(m, c, 0, r), { tono: 0, b: k, vu: k }))); return k ? detalles(r, ps, 4, 'vaho', p => p.m === 'tarro') : detalles(r, ps, 5, 'giro', p => p.m === 'botón'); }) };

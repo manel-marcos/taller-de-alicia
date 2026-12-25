@@ -61,7 +61,13 @@ function geometria(def, est, b = est.b || 0, amp = null, fant = null, fuera = nu
     });
     return G;
   }
-  const eje = cs[0].eje;                              // carriles
+  const mat = est.ps[0].m, eje = cs[0].eje || (mat === 'hebra' ? 'x' : 'p');      // carriles
+  if (eje === 'p') {                                  // un camino de huecos redondos: el ovillo se posa tal cual es
+    const h = H / cs.length; idx.forEach((i, j) => {
+      const n = est.cs[i].n, y0 = j * h, yc = y0 + 14 + h / 2, A = n > 7 || cs.length > 1 ? Math.min(24, h / 2 - 48) : Math.min(58, h / 2 - 44);
+      G[i] = { x: 0, y: y0, w: ANCHO, h, eje, k: 1, sl: rep(n, s => [27 + (ANCHO - 54) * s / (n - 1), yc + (n > 7 || cs.length > 1 ? (s % 2 ? A : -A) : -A * Math.sin(s / (n - 1) * Math.PI * 2))]) };
+    }); return G;
+  }
   if (eje === 'x') { const h = H / cs.length; idx.forEach((i, j) => { const n = est.cs[i].n; G[i] = { x: 0, y: j * h, w: ANCHO, h, eje, k: 1, base: j * h + h - 9, sl: rep(n, s => [ANCHO * (s + .5) / n, j * h + h / 2]) }; }); return G; }
   if (eje === 'c') { const w = ANCHO / cs.length, an = Math.min(w, 80), x0 = (ANCHO - an * cs.length) / 2; idx.forEach((i, j) => { const n = est.cs[i].n, ch = (H - 40) / n; G[i] = { x: x0 + j * an, y: 40, w: an, h: H - 40, eje, k: 1, sl: rep(n, s => [x0 + (j + .5) * an, 40 + ch * (s + .5)]) }; }); return G; }
   const w = (ANCHO - (cs.length - 1) * HUE) / cs.length;
@@ -69,29 +75,47 @@ function geometria(def, est, b = est.b || 0, amp = null, fant = null, fuera = nu
   return G;
 }
 /** Ajuste fino: los lápices se apoyan en la línea del estante y los pinceles también. */
-const ajusteY = (p, c, q) => q.base && p.m === 'lápiz' ? q.base - (p.largo || 60) / 2 - q.sl[0][1] : q.base ? q.base - 36 - q.sl[0][1] : 0;
+const ajusteY = (p, c, q) => q.base && p.m === 'hebra' ? q.base - 29 - q.sl[0][1] : q.base && p.m === 'lápiz' ? q.base - (p.largo || 60) / 2 - q.sl[0][1] : q.base ? q.base - 36 - q.sl[0][1] : 0;
 
 /* ---------- dibujo del cajón ---------- */
-const MADERA = { c: '#ecd8b4', m: '#dcc194', o: '#b99a68', b: '#8a6d42', f: '#bcc7c9', h: '#a9b6b9', hl: '#cdd6d7' };
+const MADERA = { c: '#f8dcae', m: '#e9b97d', o: '#c98f5c', b: '#8c5a55', f: '#fbeedd', h: '#ead2bd', hl: '#fff8ee' };
+const hoyo = (x, y, r) => E(r1(x), r1(y), r1(r), r1(r), MADERA.h) + E(r1(x), r1(y), r1(r), r1(r), V.hon, 'opacity=".8"');
+const liston = (x, y, w, h) => R(x + 1, y + 1.6, w, h, 2.4, CIRUELA, 'opacity=".14"') + R(x, y, w, h, 2.4, MADERA.m, bo(MADERA.b, .9)) + (w > h ? L(`M${r1(x + 3)} ${r1(y + 1.7)}H${r1(x + w - 3)}`, MADERA.c, 1.2) : L(`M${r1(x + 1.7)} ${r1(y + 3)}V${r1(y + h - 3)}`, MADERA.c, 1.2));
+/** Letrero pequeño de dirección: por dónde se empieza y dónde se acaba. */
+const senda = (t, x, y, der) => { const w = t.length * 5.9 + 14; return g(`translate(${der ? r1(x - w) : x} ${y})`, R(0, 0, w, 16, 8, '#fff8ee', bo('#c9a2a6', 1)) + `<text x="${r1(w / 2)}" y="11.6" text-anchor="middle" font-size="10.5" font-weight="700" fill="${CIRUELA}">${t}</text>`); };
+/** Hueco de una gama: su propio tono (t de 0, oscuro, a 1, claro) dice hacia dónde va el orden. Con hilos, tiene forma de ovillo. */
+const hoyoT = (x, y, r, t, hilo) => { const o = mz('#7d5f80', '#cba58f', t); return E(r1(x), r1(y), r, r, mz('#a98ca6', '#fff6ec', t), `stroke="${o}" stroke-width="1.5" stroke-dasharray="4 ${r > 18 ? 4.4 : 3.4}"`) + (hilo ? g(`translate(${r1(x)} ${r1(y)}) scale(${r1(r / 20 * 100) / 100})`, L('M-9 -7Q0 -13 9 -7M-11 1Q0 -6 11 1M-9 9Q0 2 9 9', o, 1.6, 'opacity=".62"')) : ''); };
 function fondoCajon(def, est, G, H) {
-  let s = R(-8, -8, ANCHO + 16, H + 16, 7, MADERA.m, `stroke="${MADERA.b}" stroke-width="1.4"`) + R(-8, -8, ANCHO + 16, 4, 2, MADERA.c) + R(-3, -3, ANCHO + 6, H + 6, 4, MADERA.o) + R(-1, -1, ANCHO + 2, H + 2, 3, MADERA.f);
-  const celda = G.some(q => q && q.celda), eje = (G.find(Boolean) || {}).eje;
+  let s = R(-8, -8, ANCHO + 16, H + 16, 10, MADERA.m, bo(MADERA.b, 1.6)) + R(-8, -8, ANCHO + 16, H + 16, 10, V.lin, 'opacity=".7"')
+    + L(`M2 -5.4H${ANCHO - 30}M-5.4 ${r1(H * .3)}V${r1(H * .72)}M40 ${H + 5}H${r1(ANCHO * .6)}M${ANCHO + 5} 40V${r1(H * .5)}`, MADERA.o, 1, 'opacity=".6"') + R(-3.4, -3.4, ANCHO + 6.8, H + 6.8, 6, MADERA.o) + R(-1, -1, ANCHO + 2, H + 2, 4.5, MADERA.f) + R(-1, -1, ANCHO + 2, 9, 4.5, V.som.replace('v-som', 'v-ver'), 'opacity="0"')
+    + P(`M-1 ${H + 1}V-1H${ANCHO + 1}V4H5V${H + 1}Z`, CIRUELA, 'opacity=".13"');
+  const celda = G.some(q => q && q.celda), eje = (G.find(Boolean) || {}).eje; void eje;
   if (celda) {
     const q = G.find(Boolean), c = est.cs[G.indexOf(q)], cw = q.w, ch = q.h;
-    s += R(-1, -1, ANCHO + 2, 40, 2, MADERA.c) + R(-1, -1, 40, H + 2, 2, MADERA.c);
-    for (let i = 0; i <= c.nx; i++) s += L(`M${r1(40 + i * cw)} 0V${H}`, MADERA.o, 2.4);
-    for (let i = 0; i <= c.ny; i++) s += L(`M0 ${r1(40 + i * ch)}H${ANCHO}`, MADERA.o, 2.4);
+    s += P(`M-1 3.5Q-1 -1 3.5 -1H${ANCHO + 1}V40H40V${H + 1}H-1Z`, '#f8dcae', bo(MADERA.o, 1));
+    for (let i = 1; i < c.nx; i++) s += liston(40 + i * cw - 1.7, 0, 3.4, H);
+    for (let i = 1; i < c.ny; i++) s += liston(0, 40 + i * ch - 1.7, ANCHO, 3.4);
   }
   G.forEach((q, i) => {
     if (!q) return; const c = est.cs[i];
-    if (q.celda) { q.sl.forEach(([x, y]) => { s += E(r1(x), r1(y), 15, 15, MADERA.h, 'opacity=".55"'); }); return; }
-    if (q.eje === 'x') { s += (q.y > 0 ? R(-3, q.y - 4, ANCHO + 6, 8, 0, MADERA.m, `stroke="${MADERA.o}"`) : '') + L(`M4 ${q.base}H${ANCHO - 4}`, MADERA.o, 2.6); q.sl.forEach(([x]) => { s += R(x - 16, q.base - 4, 32, 3, 1.5, MADERA.h); }); return; }
-    if (q.eje === 'c') { if (q.x > 1) s += R(q.x - 1.5, 0, 3, H, 0, MADERA.o); s += R(q.x + 1.5, -1, q.w - 3, 40, 0, MADERA.c); q.sl.forEach(([x, y]) => { s += E(r1(x), r1(y), 16, 16, MADERA.h, 'opacity=".7"'); }); return; }
-    if (q.eje === 'y') { if (q.x > 1) s += R(q.x - HUE + 1, -3, HUE - 2, H + 6, 0, MADERA.m, `stroke="${MADERA.o}"`); q.sl.forEach(([x, y]) => { s += R(q.x + 4, y - q.ch / 2 + 3, q.w - 48, q.ch - 6, 12, MADERA.h, 'opacity=".6"') + E(q.x + q.w - 20, y, 4, 4, MADERA.h); }); s += L(`M${q.x + q.w - 42} ${q.y + 4}V${q.y + q.h - 4}`, MADERA.hl, 2, 'stroke-dasharray="1 6"'); return; }
-    if (q.x > 1) s += R(q.x - HUE + 1, q.y - 4, HUE - 2, q.h + 8, 0, MADERA.m, `stroke="${MADERA.o}"`);
-    if (q.y > 1 && !q.ficha) s += R(q.x - 4, q.y - HUE + 1, q.w + 8, HUE - 2, 0, MADERA.m, `stroke="${MADERA.o}"`);
-    if (q.ficha) s += R(q.x + 1, q.y, q.w - 2, q.h, 5, MADERA.c, `stroke="${MADERA.b}"`);
-    if (c.tipo === 'comp') q.sl.forEach(([x, y]) => { s += E(r1(x), r1(y), 17 * q.k, 17 * q.k, MADERA.h, 'opacity=".7"'); });
+    if (q.celda) { q.sl.forEach(([x, y]) => { s += hoyo(x, y, 15); }); return; }
+    if (q.eje === 'x') {
+      if (q.y > 0) s += liston(-2, q.y - 4, ANCHO + 4, 8);
+      s += R(3, q.base, ANCHO - 6, 6, 3, MADERA.m, bo(MADERA.b, .9)) + L(`M8 ${q.base + 1.7}H${ANCHO - 8}`, MADERA.c, 1.2);
+      if (est.ps[0].m === 'hebra') { s += P(`M14 ${q.y + 30}L${ANCHO - 14} ${q.y + 20}V${q.y + 38}L14 ${q.y + 31.4}Z`, MADERA.h) + (def.dir ? senda(def.dir[0], 6, q.y + 6) + senda(def.dir[1], ANCHO - 6, q.y + 6, 1) : ''); q.sl.forEach(([x], j) => { if (c.items[j] == null) s += R(x - 13, q.base - 58, 26, 58, 9, 'none', `stroke="${MADERA.o}" stroke-width="1.6" stroke-dasharray="4 5" opacity=".75"`); }); }
+      else q.sl.forEach(([x]) => { s += R(x - 15, q.base - 5, 30, 4, 2, MADERA.h); }); return;
+    }
+    if (q.eje === 'p') {
+      if (q.y > 0) s += liston(-2, q.y - 4, ANCHO + 4, 8);
+      const d = 'M' + q.sl.map(([x, y]) => `${r1(x)} ${r1(y)}`).join('L'); s += L(d, MADERA.h, 13, 'opacity=".75"') + L(d, MADERA.hl, 2.4, 'stroke-dasharray=".1 7"');
+      { const os = !def.dir || /oscuro/.test(def.dir[0]); q.sl.forEach(([x, y], j) => { const t = j / (q.sl.length - 1); s += c.items[j] == null ? hoyoT(x, y, 20, os ? t : 1 - t, 1) : hoyo(x, y, 21); }); }
+      if (def.dir) { const os = /oscuro/.test(def.dir[0]), n = 13, x0 = 98, dx = (ANCHO - 196) / n; s += senda(def.dir[0], 5, q.y + 6) + senda(def.dir[1], ANCHO - 5, q.y + 6, 1) + rep(n, i => { const t = (os ? i : n - 1 - i) / (n - 1), k = mz('#43295c', '#f0dff0', t); return L(`M${r1(x0 + i * dx)} ${q.y + 15}h${r1(dx - 5)}`, '#b592ad', 6.4) + L(`M${r1(x0 + i * dx)} ${q.y + 15}h${r1(dx - 5)}`, k, 5); }).join(''); } return;
+    }
+    if (q.eje === 'c') { s += R(q.x + 2, 0, q.w - 4, 38, 4, MADERA.c, bo(MADERA.o, 1)); if (q.x > 1) s += liston(q.x - 1.7, 0, 3.4, H); q.sl.forEach(([x, y], j) => { s += c.items[j] == null ? hoyoT(x, y, 16, 1 - j / (q.sl.length - 1), est.ps[0].m === 'ovillo') : hoyo(x, y, 16); }); return; }
+    if (q.x > 1) s += liston(q.x - HUE + 1, q.y - 3, HUE - 2, q.h + 6);
+    if (q.y > 1 && !q.ficha) s += liston(q.x - 3, q.y - HUE + 1, q.w + 6, HUE - 2);
+    if (q.ficha) s += R(q.x + 1, q.y, q.w - 2, q.h, 7, MADERA.c, bo(MADERA.b, 1));
+    if (c.tipo === 'comp') q.sl.forEach(([x, y]) => { s += hoyo(x, y, 17 * q.k); });
   });
   return s;
 }
@@ -101,21 +125,21 @@ function sitioEnCajon(est, G, p) {
   const i = c.items.indexOf(p.i), s = q.sl[i]; if (!s) return null;
   return { x: s[0], y: s[1] + ajusteY(p, c, q), k: c.tipo === 'elast' ? q.k : q.k };
 }
-const cinta = (t, x = '') => `<span class="cinta" ${x}>${esc(String(t).toUpperCase())}</span>`;
-const cintaSvg = (t, x, y, k = 1, ancla = 'middle') => { t = String(t).toUpperCase(); const w = t.length * 8.1 * k + 10 * k; return g(`translate(${r1(ancla === 'middle' ? x - w / 2 : x)} ${r1(y)})`, R(0, -8 * k, w, 16 * k, 1.5, TINTA) + `<text x="${r1(w / 2)}" y="${4.4 * k}" text-anchor="middle" font-size="${12 * k}" font-weight="700" letter-spacing=".6" fill="#f4f1e6" textLength="${r1(w - 9 * k)}" lengthAdjust="spacingAndGlyphs">${esc(t)}</text>`); };
+const cinta = (t, x = '') => `<span class="cinta" ${x}>${esc(t)}</span>`;
+/** Etiqueta de papel, dibujada. */
+const cintaSvg = (t, x, y, k = 1, ancla = 'middle') => { t = String(t); const w = t.length * 7.3 * k + 13 * k; return g(`translate(${r1(ancla === 'middle' ? x - w / 2 : x)} ${r1(y)})`, R(.8 * k, -7 * k, w, 16.4 * k, 5 * k, CIRUELA, 'opacity=".16"') + R(0, -8.4 * k, w, 16.8 * k, 5 * k, '#fff8ee', bo('#c9a2a6', 1)) + `<text x="${r1(w / 2)}" y="${4.2 * k}" text-anchor="middle" font-size="${12.4 * k}" font-weight="700" fill="${CIRUELA}" textLength="${r1(w - 12 * k)}" lengthAdjust="spacingAndGlyphs">${esc(t)}</text>`); };
 
 /** Miniatura de un cajón ordenado (una bandeja). */
 function miniCajonV(def, est, b = 0, marco = true) {
   const H = altoDe(def, est), G = geometria(def, est, b); let s = marco ? fondoCajon(def, est, G, H) : '';
   est.cab && est.cab.filter(c => (c.b || 0) === b).forEach(c => { s += cabecera(c, est, H); });
   est.ps.forEach(p => { if (p.en < 0) return; const q = sitioEnCajon(est, G, p); if (q) s += enSitio(p, q.x, q.y, q.k, 0, 'hueco'); });
-  G.forEach((q, i) => { const c = est.cs[i]; if (q && c.rot && !q.celda) s += q.eje === 'c' ? cabCarril(est, i, q) : cintaSvg(c.rot, q.x + q.w / 2, q.y + 12, Math.min(1, (q.w - 6) / (c.rot.length * 8.1 + 10))); });
+  G.forEach((q, i) => { const c = est.cs[i]; if (q && c.rot && !q.celda) s += q.eje === 'c' ? cabCarril(est, i, q) : cintaSvg(c.rot, q.x + q.w / 2, q.y + 12, Math.min(1, (q.w - 6) / (c.rot.length * 7.3 + 13))); });
   return `<svg viewBox="-10 -10 ${ANCHO + 20} ${H + 20}" aria-hidden="true">${s}</svg>`;
 }
-const miniCajon = (...a) => Pixel.svg(Pixel.crudo(() => miniCajonV(...a)));
+const miniCajon = miniCajonV;
 /** La mesa tal como cayó el material: el «antes». */
-const miniAntes = (...a) => Pixel.svg(Pixel.crudo(() => miniAntesV(...a)));
-function miniAntesV(def, est) {
+function miniAntes(def, est) {
   const n = def.vuelcos || 1, W = 360, h = 230; let s = '';
   est.ps.forEach(p => { if (p.fija || !p.ini) return; s += enSitio(p, 24 + p.ini[0] * (W - 48), (p.vu || 0) * h + 26 + p.ini[1] * (h - 52), .95, p.det === 'giro' ? p.ang : 0, 'mesa', !!p.det); });
   return `<svg viewBox="0 0 ${W} ${h * n}" aria-hidden="true">${s}</svg>`;
@@ -124,11 +148,11 @@ function miniAntesV(def, est) {
 function cabecera(c, est, H) {
   const xs = est.cs.filter(q => (q.b || 0) === (c.b || 0)), nx = xs[0].nx, ny = xs[0].ny, cw = (ANCHO - 40) / nx, ch = (H - 40) / ny;
   const x = c.eje === 'c' ? 40 + (c.i + .5) * cw : 20, y = c.eje === 'c' ? 20 : 40 + (c.i + .5) * ch; let s = '';
-  if (c.muda && !c.vista) return R(x - 13, y - 7, 26, 14, 2, '#fbfaf5', `stroke="${MADERA.b}" stroke-dasharray="3 3"`);
-  if (c.k === 'color') { const t = tinte(FAM[c.v].t[0]); s = nx > 4 ? E(x, y, 12, 12, t.b, `stroke="${t.o}" stroke-width="1.4"`) : c.eje === 'c' ? E(x, y - 8, 8, 8, t.b, `stroke="${t.o}" stroke-width="1.2"`) + cintaSvg(FAM[c.v].n, x, y + 9, .85) : E(x, y, 11, 11, t.b, `stroke="${t.o}" stroke-width="1.4"`); }
-  else if (c.k === 'tam') { const d = { 'pequeña': 20, mediana: 28, grande: 38 }[c.v]; s = E(x, y, d / 2, d / 2, '#fbfaf5', `stroke="${TINTA}" stroke-width="1.6"`); }
+  if (c.muda && !c.vista) return R(x - 13, y - 8, 26, 16, 5, '#fff8ee', `stroke="${MADERA.o}" stroke-width="1.4" stroke-dasharray="3 3"`);
+  if (c.k === 'color') { const t = tinte(FAM[c.v].t[0]); const mota = (x, y, r) => E(x, y, r, r, t.b, bo(t.o, 1.2)) + E(x, y, r, r, V.esf); s = nx > 4 ? mota(x, y, 12) : c.eje === 'c' ? mota(x, y - 8.6, 8) + cintaSvg(FAM[c.v].n, x, y + 9.4, .82) : mota(x, y, 11); }
+  else if (c.k === 'tam') { const d = { 'pequeña': 20, mediana: 28, grande: 38 }[c.v]; s = E(x, y, d / 2, d / 2, '#fff8ee', `stroke="${TINTA}" stroke-width="1.6"`); }
   else {
-    const p = c.k === 'forma' ? { m: 'cuenta', forma: c.v, lch: [.88, .008, 95], d: 30 } : c.k === 'sup' ? { m: 'cuenta', forma: 'redonda', sup: c.v, lch: [.88, .008, 95], d: 32 } : { m: c.v, lch: [.86, .01, 95], corto: 1, punta: 'redonda', agujeros: 4, estampado: 'liso', forma: c.v === 'cuenta' ? 'redonda' : 'redondo', d: 40, lleno: 'lleno' };
+    const p = c.k === 'forma' ? { m: 'cuenta', forma: c.v, lch: [.86, .03, 330], d: 30 } : c.k === 'sup' ? { m: 'cuenta', forma: 'redonda', sup: c.v, lch: [.86, .03, 330], d: 32 } : { m: c.v, lch: [.86, .03, 330], corto: 1, punta: 'redonda', agujeros: 4, estampado: 'liso', forma: c.v === 'cuenta' ? 'redonda' : 'redondo', d: 40, lleno: 'lleno' };
     s = enSitio(p, x, y, c.k === 'm' ? .74 : 1);
   }
   return s;

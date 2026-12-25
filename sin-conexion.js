@@ -1,5 +1,5 @@
 /* Permite abrir el juego sin conexión. Siempre prefiere la versión de la red; la copia solo se usa si falla. */
-const CAJA = 'taller-alicia-2';
+const CAJA = 'taller-alicia-3';
 self.addEventListener('install', e => e.waitUntil(self.skipWaiting()));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('taller-alicia-') && k !== CAJA).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
