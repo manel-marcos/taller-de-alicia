@@ -5,7 +5,7 @@ const ESCALA = [293.66, 329.63, 369.99, 440, 493.88, 587.33, 659.26, 739.99, 880
 const BAJOS = { 1: 146.83, 2: 123.47, 3: 110, 4: 164.81, 5: 98, 6: 146.83 };
 
 const Sonido = {
-  ctx: null, bus: {}, ruidoBuf: null, voces: 0, ultimaVar: {}, cap: 1, _roce: null, _fondo: null,
+  ctx: null, bus: {}, ruidoBuf: null, voces: 0, ultimaVar: {}, cap: 1, _roce: null,
 
   /** Se llama en cada toque: crea el audio la primera vez y lo despierta tras una interrupción. */
   despierta() {
@@ -19,13 +19,13 @@ const Sonido = {
       for (const k of ['materiales', 'notas', 'fondo']) { this.bus[k] = c.createGain(); this.bus[k].connect(this.sal); }
       const n = c.sampleRate, b = this.ruidoBuf = c.createBuffer(1, n, n), d = b.getChannelData(0), r = azar(77);
       for (let i = 0; i < n; i++) d[i] = r() * 2 - 1;
-      this.volumen(); this.fondo();
+      this.volumen(); Musica.arranca(c, this.bus.fondo, b);
     }
     if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
   },
   volumen() {
     if (!this.ctx) return;
-    const t = this.ctx.currentTime, v = { materiales: .95, notas: .42, fondo: .12 };
+    const t = this.ctx.currentTime, v = { materiales: .95, notas: .42, fondo: 1 };
     for (const k in v) this.bus[k].gain.setTargetAtTime(v[k] * Ajuste[k], t, .05);
   },
   listo() { return this.ctx && this.ctx.state === 'running' && this.voces < 64; },
@@ -110,16 +110,13 @@ const Sonido = {
     clearTimeout(this._cr); this._cr = setTimeout(() => this._roce.G.gain.setTargetAtTime(0, c.currentTime, .02), 60);
   },
 
-  /* ---- fondo: un colchón muy suave que se aparta cuando quedan tres piezas ---- */
-  fondo() {
-    const c = this.ctx, G = c.createGain(), f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 620; G.gain.value = .8; f.connect(G); G.connect(this.bus.fondo);
-    const os = [0, 1, 2].map(i => { const o = c.createOscillator(), q = c.createGain(); o.type = 'triangle'; o.detune.value = (i - 1) * 5; q.gain.value = .3; o.connect(q); q.connect(f); o.start(); return o; });
-    const ac = [[146.83, 220, 293.66], [123.47, 185, 293.66], [98, 220, 246.94], [110, 164.81, 277.18]]; let i = 0;
-    const pasa = () => { ac[i % 4].forEach((h, j) => os[j].frequency.setTargetAtTime(h, c.currentTime, 1.6)); i++; }; pasa(); setInterval(() => { if (!document.hidden) pasa(); }, 11000);
-    this._fondo = G;
-  },
-  bajaFondo(si) { if (this._fondo) this._fondo.gain.setTargetAtTime(si ? .4 : .8, this.ctx.currentTime, .4); },
-  silencioFondo(si) { if (this._fondo) this._fondo.gain.setTargetAtTime(si ? .02 : .8, this.ctx.currentTime, si ? .08 : 1.2); },
+  /* ---- voces: vecinos, gatos y el cuco ---- */
+  /** Los vecinos hablan en sílabas sueltas; cada uno con su altura. */
+  voz(n) { const b = { Rosa: 330, Bruno: 165, 'Inés': 440, Julio: 196, Carmen: 294, Teo: 247 }[n] || 280, r = azar(n.length * 7 + b); rep(9, i => { if (r() < .16) return; const f = b * (1 + (r() - .5) * .34); this.tono(f, .11, .075, { t: 'triangle', en: i * .085, at: .008, a: f * (r() < .5 ? 1.12 : .9) }); this.ruido('bandpass', f * 5, 3, .03, .03, { en: i * .085 }); }); },
+  maullido(k = 1, v = 1) { if (!this.listo()) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), f = c.createBiquadFilter(), d = .5 / Math.sqrt(k); o.type = 'sawtooth'; o.frequency.setValueAtTime(420 * k, t); o.frequency.linearRampToValueAtTime(660 * k, t + d * .35); o.frequency.linearRampToValueAtTime(400 * k, t + d); f.type = 'bandpass'; f.Q.value = 3.4; f.frequency.setValueAtTime(700 * k, t); f.frequency.linearRampToValueAtTime(1750 * k, t + d * .4); f.frequency.linearRampToValueAtTime(800 * k, t + d); o.connect(f); f.connect(this._env('materiales', .2 * v, .05, d, t)); this._vive(o, t, t + d + .1); },
+  cuco(n = 1) { rep(n, i => { this.material('tic', .8, i * .9); for (const [f, e] of [[880, 0], [739.99, .3]]) { this.tono(f, .2, .26, { bus: 'notas', en: i * .9 + e + .05, at: .02, t: 'triangle' }); this.tono(f * 2, .04, .18, { bus: 'notas', en: i * .9 + e + .05, at: .02 }); } }); },
+  bajaFondo(si) { Musica.baja(si ? .5 : 1); },
+  silencioFondo(si) { Musica.baja(si ? .03 : 1, si ? .1 : 1.2); },
 };
 const vibra = p => { if (Ajuste.vibra && navigator.vibrate) try { navigator.vibrate(p); } catch (e) { /* sin vibración */ } };
 document.addEventListener('visibilitychange', () => { const c = Sonido.ctx; if (c) document.hidden ? c.suspend().catch(() => {}) : c.resume().catch(() => {}); });

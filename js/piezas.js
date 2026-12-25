@@ -37,28 +37,29 @@ function defsGlobales() {
 }
 const trama = (e, c) => e && e !== 'liso' ? `url(#pt-${e}-${c.claro ? 'd' : 'w'})` : null;
 
-/* ---------- motivos de papel: siluetas macizas en una caja de 24 ---------- */
+/* ---------- motivos de papel: dibujos de 14 × 14 píxeles, una letra por color ---------- */
+const TINTES = { K: '#2a1f33', W: '#ffffff', P: '#f58fb0', Y: '#ffc93c', G: '#3f8f5f', g: '#7cc48f', R: '#d8483e', S: '#9aa8b5', s: '#e4eaef', O: '#f08a4b', y: '#ffc9a0', N: '#8a5a34', n: '#dcae72', B: '#3a67ad', b: '#8fcbe6', D: '#3b3550', V: '#8f5fb0', v: '#c39adf' };
 const MOTIVOS = {
-  flor: ['jardín', 'M12 9.2C10 5 13.8 2 15 5.6C18.8 4.6 19.6 9 16 10C19 12.6 15.4 15.6 13.2 13V17.2C14.4 15 17 14.6 18.4 15.4C17.6 18 15.2 19 13.2 18.6V22.4H11V18.6C8.8 19 6.4 18 5.6 15.4C7 14.6 9.6 15 10.8 17.2V13C8.6 15.6 5 12.6 8 10C4.4 9 5.2 4.6 9 5.6C10.2 2 14 5 12 9.2Z'],
-  carretilla: ['jardín', 'M2 6.4H5.6L7 9H20.5L17.6 15.4H12.4A3.4 3.4 0 1 1 7.2 14.2L4.4 8.4H2ZM17 15.4H19.4L20.4 20.4H18.2Z'],
-  maceta: ['jardín', 'M5 11.4H19V14.6H17.8L16.4 22H7.6L6.2 14.6H5ZM11 10.6V7.6C7 8 5.4 5.4 5.4 2.8C8.6 2.6 11 4 11.6 6C12.4 3.4 15 1.8 18.6 2.2C18.8 5.8 16.6 8 13 7.8V10.6Z'],
-  hoja: ['jardín', 'M4 20.4C2.6 10.4 9 2.8 20.8 2.6C21.6 14 15 20.8 6.8 19L4.8 22L3 20.8ZM8 16.4L16.4 7.6L15.6 6.8L7.4 15.4Z'],
-  concha: ['mar', 'M12 2.6C18.4 2.6 22.4 7.4 21.8 12.4L15 18.4L16.2 21.6H7.8L9 18.4L2.2 12.4C1.6 7.4 5.6 2.6 12 2.6ZM11.4 5H12.6V16.6H11.4ZM6.2 7.4L7.2 6.8L10.4 16.4L9.6 16.8ZM17.8 7.4L16.8 6.8L13.6 16.4L14.4 16.8Z'],
-  ancla: ['mar', 'M12 1.8A3 3 0 0 1 13.4 7.4V8.8H17V11.2H13.4V18.8C16 18.2 17.8 16.6 18.4 14.6L16.4 15L19.8 11L22 15.4L20.6 15C19.6 19.4 16 22 12 22.4C8 22 4.4 19.4 3.4 15L2 15.4L4.2 11L7.6 15L5.6 14.6C6.2 16.6 8 18.2 10.6 18.8V11.2H7V8.8H10.6V7.4A3 3 0 0 1 12 1.8Z'],
-  barco: ['mar', 'M11 2.4V14H3.6ZM12.8 4.6L20.4 14H12.8ZM2 15.6H22L18.6 21.2H5.6Z'],
-  faro: ['mar', 'M9 7.6H15L17.4 22H6.6ZM8.4 5.8H15.6V7H8.4ZM9.4 3.6L12 1.4L14.6 3.6V5.4H9.4ZM16.4 3.4L22 1.8V6.4L16.4 5ZM7.6 3.4L2 1.8V6.4L7.6 5Z'],
-  cazo: ['cocina', 'M2 9H15.4V9.8L22.4 6.6L23.2 8.6L15.4 12.4V16.4C15.4 18.6 14 20 12 20H5.4C3.4 20 2 18.6 2 16.4ZM2.6 6.6H14.8V8H2.6Z'],
-  rodillo: ['cocina', 'M4.6 15.2L15.2 4.6L19.4 8.8L8.8 19.4ZM17 4.8L19.6 2.2C21 1.4 22.6 3 21.8 4.4L19.2 7ZM7 19.2L4.4 21.8C3 22.6 1.4 21 2.2 19.6L4.8 17Z'],
-  batidor: ['cocina', 'M10.8 14.4H13.2L13.8 22.4H10.2ZM12 1.6C16.4 1.6 18.4 5.4 17.4 9C16.8 11.4 15 13 13.6 13.6H10.4C9 13 7.2 11.4 6.6 9C5.6 5.4 7.6 1.6 12 1.6ZM12 3.4C10.8 5 10.6 9.6 11.4 12.4H12.6C13.4 9.6 13.2 5 12 3.4ZM9.4 4.4C8.2 6 8.4 9.6 10 11.6C9.4 9 9.4 6.4 10 4.2ZM14.6 4.4C15.8 6 15.6 9.6 14 11.6C14.6 9 14.6 6.4 14 4.2Z'],
-  tetera: ['cocina', 'M7 8H16.4C18 8.6 19 10 19.2 11.4L22.8 7.6L23.6 9L19.2 16C18.4 18.8 16.6 20.4 14.6 20.4H8.8C6.6 20.4 5 18.8 4.4 16.6C1.8 16.4 .6 14.4 .6 12.4C.6 9.8 3 8.4 5.4 9.2ZM4.4 11C3.2 10.8 2.4 11.4 2.4 12.6C2.4 13.8 3.2 14.6 4.2 14.6ZM8 7C8.6 5.4 10 4.8 10.8 4.8A1.4 1.4 0 1 1 12.6 4.8C13.6 4.8 15 5.4 15.6 7Z'],
-  dedal: ['costura', 'M7.4 5.4C8 2.8 10 2 12 2S16 2.8 16.6 5.4L19 19H5ZM4 20H20V22.4H4ZM9.6 6.2H11V7.6H9.6ZM13 6.2H14.4V7.6H13ZM8.8 9.8H10.2V11.2H8.8ZM11.4 9.8H12.8V11.2H11.4ZM14 9.8H15.4V11.2H14ZM8.2 13.4H9.6V14.8H8.2ZM11.4 13.4H12.8V14.8H11.4ZM14.6 13.4H16V14.8H14.6Z'],
-  aguja: ['costura', 'M20.8 1.8C22.6 3.4 21.6 5.4 20 7L3.4 22L2.2 20.8L17 4C18.4 2.4 19.8 1 20.8 1.8ZM19.8 3.4C19 3.4 17.8 4.8 17.4 5.8C18.4 5.6 20 4.4 19.8 3.4ZM17.6 6.6C22 9 22.8 13 19.4 15C16.4 16.8 14.6 15.4 12.8 17.4C11.4 19 13 21 15.4 21.4L15 23C11 22.6 9 19 11.4 16.4C13.6 14 15.8 15.2 18.4 13.6C20.6 12.2 20 9.6 16.8 8Z'],
-  'botón': ['costura', 'M12 2A10 10 0 1 1 12 22A10 10 0 1 1 12 2ZM8.8 7.2A1.6 1.6 0 1 0 8.8 10.4A1.6 1.6 0 1 0 8.8 7.2ZM15.2 7.2A1.6 1.6 0 1 0 15.2 10.4A1.6 1.6 0 1 0 15.2 7.2ZM8.8 13.6A1.6 1.6 0 1 0 8.8 16.8A1.6 1.6 0 1 0 8.8 13.6ZM15.2 13.6A1.6 1.6 0 1 0 15.2 16.8A1.6 1.6 0 1 0 15.2 13.6Z'],
-  bobina: ['costura', 'M4.4 2H19.6V5.6H4.4ZM4.4 18.4H19.6V22H4.4ZM6.4 6.6H17.6V8.6H6.4ZM6.4 9.6H17.6V11.6H6.4ZM6.4 12.6H17.6V14.6H6.4ZM6.4 15.4H17.6V17.4H6.4Z'],
+  'flor': ['jardín', '....PP..PP..../...PPPPPPPP.../...PPPYYPPP.../....PYYYYP..../...PPPYYPPP.../...PPPPPPPP.../....PP..PP..../......GG....../..gg..GG..gg../..ggg.GG.ggg../...ggGGGGgg.../.....gGGg...../......GG....../......GG......'],
+  'carretilla': ['jardín', '............../KK............/.KK..gGg.gGg../..KRRRRRRRRRK./..KKRRRRRRRK../...KRRRRRRRK../...KKRRRRRK.../....KKKKKKK.../...KKK...KK.../..KSSSK...K.../..KSKSK...K.../..KSSSK...KK../...KKK......../..............'],
+  'maceta': ['jardín', '......gg....../..gg..gg..gg../..Ggg.gg.ggG../...GggggggG.../....GgggG...../......GG....../......GG....../..KKKKKKKKKK../..KOOOOOOOOK../..KKKKKKKKKK../...KOOOOOOK.../...KOOOOOOK.../....KOOOOK..../....KKKKKK....'],
+  'hoja': ['jardín', '..........KKKK/.......KKKGGGK/.....KKGGGGgGK/....KGGGGGgGGK/...KGGGGGgGGK./..KGGGGGgGGGK./..KGGGGgGGGK../.KGGGGgGGGGK../.KGGGgGGGGK.../.KGGgGGGKK..../.KGgGGKK....../.KNKKK......../KNK.........../NK............'],
+  'concha': ['mar', '....KKKKKK..../..KKPPWPPPKK../.KPPWPPWPPWPK./.KPPWPPWPPWPK./KPWPPWPPWPPWPK/KPWPPWPPWPPWPK/KPPWPWPPWPWPPK/.KPPWPWWPWPPK./..KPPWWWWPPK../...KPPWWPPK.../....KPPPPK..../...KPPPPPPK.../...KKKKKKKK.../..............'],
+  'ancla': ['mar', '......BB....../.....BBBB...../.....B..B...../.....BBBB...../...BBBBBBBB.../...BBBBBBBB.../......BB....../B.....BB.....B/BB....BB....BB/BBB...BB...BBB/.BB...BB...BB./.BBBB.BB.BBBB./...BBBBBBBB.../.....BBBB.....'],
+  'barco': ['mar', '......K......./......KWK...../.....KKWWK..../....KRKWWK..../...KRRKWWWK.../...KRRKWWWWK../..KRRRKWWWWK../.KRRRRKWWWWWK./.KKKKKKKKKKKK./......K......./KKKKKKKKKKKKKK/.KNNNNNNNNNNK./..KNNNNNNNNK../bbbKKKKKKKKbbb'],
+  'faro': ['mar', '.....KKKK...../....KRRRRK..../...KKKKKKKK.../YY..KYYYYK..YY/YYY.KYYYYK.YYY/...KKKKKKKK.../....KWWWWK..../....KRRRRK..../....KRRRRK..../...KWWWWWWK.../...KRRRRRRK.../...KRRRRRRK.../..KWWWWWWWWK../..KKKKKKKKKK..'],
+  'cazo': ['cocina', '...S..S..S..../..S..S..S...../...S..S..S..../............../KKKKKKKKKK..../KSsSSSSSSK..../KKKKKKKKKKKKKK/KSsSSSSSSKNNNK/KSsSSSSSSKKKKK/KSsSSSSSSK..../KSsSSSSSSK..../.KSSSSSSK...../.KKKKKKKK...../..............'],
+  'rodillo': ['cocina', '...........KK./..........KRRK/.........KRRK./......KKKKRK../.....KnnnKK.../....KnnnnnK.../...KnnnnnnK.../..KnnnnnnK..../..KnnnnnK...../..KnnnnK....../.KRKKKK......./KRRK........../KRK.........../.K............'],
+  'batidor': ['cocina', '....KKKKKK..../...KsSssSsK.../..KsSssssSsK../..KsSssssSsK../..KsSssssSsK../..KsSssssSsK../...KsSssSsK.../....KsSSsK..../.....KKKK...../.....KRRK...../.....KRRK...../.....KRRK...../.....KRRK...../.....KKKK.....'],
+  'tetera': ['cocina', '......KK....../.....KYYK...../....KKKKKK..../...KBBBBBBK.../KK.KBbBBBBKKK./KBKBbBBBBBK.KK/.KBBbBBBBBK..K/.KBBBBBBBBK..K/..KBBBBBBBK.KK/...KBBBBBBKKK./...KBBBBBBK.../....KKKKKK..../...KKKKKKKK.../..............'],
+  'dedal': ['costura', '....KKKKKK..../...KYYYYYYK.../..KYYnYYnYYK../..KYYYYYYYYK../..KYnYYnYYnK../..KYYYYYYYYK../..KYYnYYnYYK../.KYYYYYYYYYYK./.KYnYYnYYnYYK./.KYYYYYYYYYYK./.KKKKKKKKKKKK./KNNNNNNNNNNNNK/KKKKKKKKKKKKKK/..............'],
+  'aguja': ['costura', '....KK......../...KSSK......./...KRRKRRR..../...KSSK..RR.../...KSSK...RR../...KSSK...RR../...KSSK..RR.../...KSSK.RR..../...KSSK.RR..../...KSSK..RR.RR/...KSSK...RRR./....KK......../....KK......../....K.........'],
+  'botón': ['costura', '....KKKKKK..../..KKOOOOOOKK../.KOOyyyyyyOOK./.KOyOOOOOOyOK./KOOOKKOOKKOOOK/KOOOKKOOKKOOOK/KOOOOOOOOOOOOK/KOOOOOOOOOOOOK/KOOOKKOOKKOOOK/KOOOKKOOKKOOOK/.KOOOOOOOOOOK./.KOOOOOOOOOOK./..KKOOOOOOKK../....KKKKKK....'],
+  'bobina': ['costura', '..KKKKKKKKKK../..KnnnnnnnnK../..KKKKKKKKKK../...KVVVVVVK.../...KvvvvvvK.../...KVVVVVVK.../...KvvvvvvKK../...KVVVVVVK.K./...KvvvvvvK.K./...KVVVVVVKK../..KKKKKKKKKK../..KnnnnnnnnK../..KKKKKKKKKK../..............'],
 };
 const TEMAS = ['jardín', 'mar', 'cocina', 'costura'];
 const motivosDe = t => Object.keys(MOTIVOS).filter(k => MOTIVOS[k][0] === t);
-const motivo = (k, s, f) => g(`scale(${s / 24}) translate(-12 -12)`, P(MOTIVOS[k][1], f, 'fill-rule="evenodd"'));
+const motivo = (k, s) => { const e = s / 14; return MOTIVOS[k][1].split('/').map((f, y) => [...f.matchAll(/([A-Za-z])\1*/g)].map(m => `<rect x="${r1((m.index - 7) * e)}" y="${r1((y - 7) * e)}" width="${r1(m[0].length * e)}" height="${r1(e)}" fill="${TINTES[m[1]]}"/>`).join('')).join(''); };
 
 /* ---------- botón ---------- */
 const AGUJ = { 2: [[-1, 0], [1, 0]], 3: [[0, -1.05], [.95, .62], [-.95, .62]], 4: [[-.82, -.82], [.82, -.82], [.82, .82], [-.82, .82]] };
@@ -126,17 +127,17 @@ function dWashi(p, suelto) {
   return s;
 }
 function dPapel(p, suelto) {
-  const c = tinte(lchDe(p)), t = trama(p.estampado, c), d = 'M-22 -22H22V22H-22Z';
+  const c = tinte(lchDe(p)), t = trama(p.estampado, c), d = suelto ? 'M-22 -22H8L22 -8V22H-22Z' : 'M-22 -22H22V22H-22Z';
   let s = P(d, TINTA, SOM) + P(d, c.b) + (t ? P(d, t) : '') + P(d, 'none', `stroke="${c.o}" stroke-width="1.2"`);
-  if (p.motivo) s += E(0, 0, 15.5, 15.5, '#fffdf8', `stroke="${c.o}" stroke-width="1"`) + motivo(p.motivo, 22, TINTA);
-  if (suelto) s += P('M7 -23H23V-7Z', '#dddfdc') + P('M7 -22.4L22.4 -7L8 -8.6Z', '#fffdf8', `stroke="${c.o}" stroke-width="1.1"`);
+  if (p.motivo) s += R(-16, -16, 32, 32, 0, '#fffdf8', `stroke="${c.o}" stroke-width="1"`) + motivo(p.motivo, 28);
+  if (suelto) s += P('M8 -22L22 -8H8Z', '#fffdf8', `stroke="${c.o}" stroke-width="1.1"`);
   return s;
 }
 function dRecorte(p) {
   const c = tinte(lchDe(p)), t = trama(p.estampado, c), d = RECORTES[p.silueta];
   let s = P(d, TINTA, SOM) + P(d, c.b) + (t ? R(-25, -25, 50, 50, 0, t, `clip-path="url(#cp-${p.silueta})"`) : '') + P(d, 'none', `stroke="${c.o}" stroke-width="1.4" stroke-linejoin="round"`);
   if (p.silueta === 'sobre') s += P('M-23 -15L0 4L23 -15Z', c.l, `stroke="${c.o}" stroke-width="1.3" stroke-linejoin="round"`);
-  if (p.silueta === 'etiqueta') s += E(0, -12, 3.4, 3.4, '#dddfdc', `stroke="${c.o}" stroke-width="1.4"`);
+  if (p.silueta === 'etiqueta') s += E(0, -12, 3.4, 3.4, '#5b5060', `stroke="${c.o}" stroke-width="1.4"`);
   return s;
 }
 
@@ -225,7 +226,12 @@ function medida(p, v) {
   return [50, 50];
 }
 /** Marcado SVG de una pieza. `fuera` = le falta el remate (cabo suelto, esquina, vaho). */
-function dibuja(p, v = 'mesa', fuera = false) {
+function dibuja(p, v = 'mesa', fuera = false, giro = 0, q = Pixel.Q) {
+  let s = trazo(p, v, fuera); if (!Pixel.activo) return giro ? g(`rotate(${r1(giro)})`, s) : s; let [w, h] = medida(p, v); if (giro) { s = g(`rotate(${r1(giro)})`, s); w = h = Math.max(w, h) + 14; }
+  const a = Math.round(w / 2) + 4, b = Math.round(h / 2) + 4; return Pixel.marca(s, -a, -b, a * 2, b * 2, q, ['botón', 'ovillo', 'cuenta', 'recorte'].includes(p.m));
+}
+/** El mismo dibujo en formas planas, antes de pasarlo a píxeles. */
+function trazo(p, v, fuera) {
   const su = fuera && p.det === 'suelto';
   let s;
   switch (p.m) {
@@ -246,7 +252,7 @@ function dibuja(p, v = 'mesa', fuera = false) {
 }
 /** Pieza lista para incrustar en otro dibujo, a la escala k. */
 const enSitio = (p, x, y, k = 1, rot = 0, v = 'mesa', fuera = false) => g(`translate(${r1(x)} ${r1(y)})${rot ? ` rotate(${r1(rot)})` : ''}${k !== 1 ? ` scale(${Math.round(k * 1000) / 1000})` : ''}`, dibuja(p, v, fuera));
-const svgPieza = (p, v = 'mesa', fuera = false, extra = '') => { const [w, h] = medida(p, v); return `<svg viewBox="${-w / 2} ${-h / 2} ${w} ${h}" aria-hidden="true" ${extra}>${dibuja(p, v, fuera)}</svg>`; };
+const svgPieza = (p, v = 'mesa', fuera = false, extra = '', giro = 0) => { const [w, h] = medida(p, v); return `<svg viewBox="${-w / 2} ${-h / 2} ${w} ${h}" aria-hidden="true" ${extra}>${dibuja(p, v, fuera, giro)}</svg>`; };
 
 /* Relieve por familia para «Marcas de color». */
 const MARCA = { rojo: 'M-3.6 0H3.6', amarillo: 'M0 -.1V.1', verde: 'M-3 -3L3 3M3 -3L-3 3', azul: 'M-4 1Q-2 -3 0 0T4 -1', morado: 'M0 -3.4L3.6 2.8H-3.6Z', blanco: 'M-3 0A3 3 0 1 1 3 0A3 3 0 1 1 -3 0Z' };

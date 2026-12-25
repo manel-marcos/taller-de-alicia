@@ -7,7 +7,8 @@ const FX = {
 
   monta() {
     this.c = el('canvas', { id: 'fx', 'aria-hidden': 'true' }); document.body.append(this.c); this.x = this.c.getContext('2d');
-    const mide = () => { this.dpr = Math.min(2, devicePixelRatio || 1); this.c.width = innerWidth * this.dpr; this.c.height = innerHeight * this.dpr; };
+    /* El lienzo tiene pocas casillas y se amplía sin suavizar: cada partícula sale ya en píxeles. */
+    const mide = () => { this.dpr = 1 / Math.max(2, Math.round(Math.min(innerWidth / 360, innerHeight / 560) * 1.6)); this.c.width = Math.ceil(innerWidth * this.dpr); this.c.height = Math.ceil(innerHeight * this.dpr); this.c.style.width = this.c.width / this.dpr + 'px'; this.c.style.height = this.c.height / this.dpr + 'px'; };
     addEventListener('resize', mide); mide();
   },
   _echa(p) { if (this.ps.length > 460) this.ps.shift(); this.ps.push(p); if (!this.corre) { this.corre = true; this.t = performance.now(); requestAnimationFrame(t => this._paso(t)); } },

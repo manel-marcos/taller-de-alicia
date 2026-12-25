@@ -105,15 +105,17 @@ const cinta = (t, x = '') => `<span class="cinta" ${x}>${esc(String(t).toUpperCa
 const cintaSvg = (t, x, y, k = 1, ancla = 'middle') => { t = String(t).toUpperCase(); const w = t.length * 8.1 * k + 10 * k; return g(`translate(${r1(ancla === 'middle' ? x - w / 2 : x)} ${r1(y)})`, R(0, -8 * k, w, 16 * k, 1.5, TINTA) + `<text x="${r1(w / 2)}" y="${4.4 * k}" text-anchor="middle" font-size="${12 * k}" font-weight="700" letter-spacing=".6" fill="#f4f1e6" textLength="${r1(w - 9 * k)}" lengthAdjust="spacingAndGlyphs">${esc(t)}</text>`); };
 
 /** Miniatura de un cajón ordenado (una bandeja). */
-function miniCajon(def, est, b = 0, marco = true) {
+function miniCajonV(def, est, b = 0, marco = true) {
   const H = altoDe(def, est), G = geometria(def, est, b); let s = marco ? fondoCajon(def, est, G, H) : '';
   est.cab && est.cab.filter(c => (c.b || 0) === b).forEach(c => { s += cabecera(c, est, H); });
   est.ps.forEach(p => { if (p.en < 0) return; const q = sitioEnCajon(est, G, p); if (q) s += enSitio(p, q.x, q.y, q.k, 0, 'hueco'); });
   G.forEach((q, i) => { const c = est.cs[i]; if (q && c.rot && !q.celda) s += q.eje === 'c' ? cabCarril(est, i, q) : cintaSvg(c.rot, q.x + q.w / 2, q.y + 12, Math.min(1, (q.w - 6) / (c.rot.length * 8.1 + 10))); });
   return `<svg viewBox="-10 -10 ${ANCHO + 20} ${H + 20}" aria-hidden="true">${s}</svg>`;
 }
+const miniCajon = (...a) => Pixel.svg(Pixel.crudo(() => miniCajonV(...a)));
 /** La mesa tal como cayó el material: el «antes». */
-function miniAntes(def, est) {
+const miniAntes = (...a) => Pixel.svg(Pixel.crudo(() => miniAntesV(...a)));
+function miniAntesV(def, est) {
   const n = def.vuelcos || 1, W = 360, h = 230; let s = '';
   est.ps.forEach(p => { if (p.fija || !p.ini) return; s += enSitio(p, 24 + p.ini[0] * (W - 48), (p.vu || 0) * h + 26 + p.ini[1] * (h - 52), .95, p.det === 'giro' ? p.ang : 0, 'mesa', !!p.det); });
   return `<svg viewBox="0 0 ${W} ${h * n}" aria-hidden="true">${s}</svg>`;

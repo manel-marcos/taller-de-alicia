@@ -32,7 +32,7 @@ const OBRAS = {
       Object.defineProperty(o, '_s', { value: l, writable: true, configurable: true }); Object.defineProperty(o, '_b', { value: o.b, writable: true, configurable: true }); return l;
     },
     mira(o, i) { const S = this.sitios(o), x = 328 - S[i].x; return S.findIndex(s => Math.abs(s.x - x) < 2 && Math.abs(s.y - S[i].y) < 2); },
-    comb(o, r) { const l = this.ids.flatMap(piezasDe), por = {}; l.forEach(p => (por[p.color] = por[p.color] || []).push(p)); const cs = r.baraja(Object.keys(por)), S = this.sitios(o); return S.map((s, i) => { const m = Math.min(i, this.mira(o, i)), k = !o.b ? (i < 14 ? m % 2 : 2) : m < 17 ? Math.floor(Math.min(m, 16 - m) / 3) : 3; const L_ = por[cs[k % cs.length]]; return { ...L_[(m * 3 + 1) % L_.length] }; }); },
+    solo: 'botón', comb(o, r) { const l = this.ids.flatMap(k => piezasDe(k)).filter(p => p.m === 'botón'), por = {}; l.forEach(p => (por[p.color] = por[p.color] || []).push(p)); const cs = r.baraja(Object.keys(por)), S = this.sitios(o); return S.map((s, i) => { const m = Math.min(i, this.mira(o, i)), k = !o.b ? (i < 14 ? m % 2 : 2) : m < 17 ? Math.floor(Math.min(m, 16 - m) / 3) : 3; const L_ = por[cs[k % cs.length]]; return { ...L_[(m * 3 + 1) % L_.length] }; }); },
     base(o) {
       let s = E(168, 188, 150, 149, TINTA, 'opacity=".16"') + E(164, 180, 148, 148, 'url(#ob-lino)'); const v = tinte(FAM.verde.t[1]), h = (x, y, a, k = 1) => g(`translate(${r1(x)} ${r1(y)}) rotate(${r1(a)}) scale(${k})`, P('M0 0Q8 -9 20 0Q8 9 0 0Z', v.b, `stroke="${v.s}" stroke-width="1"`) + L('M2 0H17M6 -3L9 0L6 3M11 -2.6L13.6 0L11 2.6', v.l, .9));
       if (!o.b) { s += `<circle cx="164" cy="180" r="86" fill="none" stroke="${v.s}" stroke-width="2.4" stroke-dasharray="7 3"/>`; for (let i = 0; i < 14; i++) { const a = -90 + (i + .5) * 360 / 14, q = a * Math.PI / 180; s += h(164 + 114 * Math.cos(q), 180 + 114 * Math.sin(q), a, .95); } for (let i = 0; i < 10; i++) { const a = -90 + (i + .5) * 36, q = a * Math.PI / 180; s += h(164 + 58 * Math.cos(q), 180 + 58 * Math.sin(q), a + 180, .7); } s += g('translate(164 180) scale(1.15)', P('M0 13C-17 1 -13 -13 -5 -12Q-1 -11 0 -6Q1 -11 5 -12C13 -13 17 1 0 13Z', tinte(FAM.rojo.t[0]).b) + L('M-8 -6L8 -6M-9 -2H9M-7 2H7M-4 6H4', tinte(FAM.rojo.t[0]).l, 1, 'opacity=".7"')); }
@@ -171,14 +171,15 @@ const numItems = o => { const d = OBRAS[o.n]; return d.n ? d.n + (d.extra || 0) 
 const nuevaObra = (n, variante) => ({ n, f: OBRAS[n].bocetos ? 'boceto' : 'compone', b: 0, s: [], i: 0, k: 0, r: 0, op: {}, var: variante ? 1 : 0 });
 /** Dibujo completo de una obra, terminado o a medias. */
 function capasObra(o, modo = 'fin') { const d = OBRAS[o.n], n = numItems(o); let s = `<g class="base">${d.base(o)}</g><g class="its">`; for (let i = 0; i < n; i++) s += `<g data-i="${i}">${modo === 'labor' ? d.item(o, i, i < o.i ? d.pasos(o, i) : i === o.i ? o.k : 0, i < o.i ? 'fin' : 'labor') : d.item(o, i, d.pasos(o, i), modo)}</g>`; return s + `</g><g class="cima">${d.cima(o, modo)}</g><g class="viva"></g>`; }
-const svgObra = (o, modo = 'fin', x = '') => { const [w, h] = OBRAS[o.n].vb; return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true" ${x}>${capasObra(o, modo)}</svg>`; };
+const svgObra = (o, modo = 'fin', x = '', q = 2.5) => Pixel.svg(Pixel.crudo(() => svgObraV(o, modo, x)), q);
+const svgObraV = (o, modo = 'fin', x = '') => { const [w, h] = OBRAS[o.n].vb; return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true" ${x}>${capasObra(o, modo)}</svg>`; };
 /** La melodía de una obra: la luz de cada color decide la altura. */
 const fraseObra = o => { const l = o.n === 6 ? [2, 3, 5, 7, 5, 8] : (o.s || []).map(s => s && (s.p || s)).filter(Boolean).map(p => { const [L_, , H] = p.c || lchDe(p); return lim(Math.round((L_ - .3) * 9 + (H % 90) / 45), 0, 10); }); return l.length > 10 ? reparteEn(l, 10) : l; };
 /** Imagen para guardar: el SVG lleva dentro sus propios estampados. */
 function imagenObra(o) {
   return new Promise((si, no) => {
     const d = OBRAS[o.n], [w, h] = d.vb, W = 1200, H = Math.round(W * (h + 90) / (w + 60)), im = new Image(); im.onload = () => { const c = el('canvas', { width: W, height: H }); c.getContext('2d').drawImage(im, 0, 0, W, H); try { si(c.toDataURL('image/png')); } catch (e) { no(e); } }; im.onerror = no;
-    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="-30 -24 ${w + 60} ${h + 90}"><defs>${defsGlobales() + defsObras()}</defs><rect x="-30" y="-24" width="${w + 60}" height="${h + 90}" fill="#e9ece9"/>${capasObra(o)}<text x="${w / 2}" y="${h + 26}" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="15" fill="${TINTA}">${esc(d.t)}</text><text x="${w / 2}" y="${h + 45}" text-anchor="middle" font-family="sans-serif" font-size="11" fill="${TINTA}">${esc(d.mat(numItems(o)))}</text></svg>`);
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="-30 -24 ${w + 60} ${h + 90}"><defs>${defsGlobales() + defsObras()}</defs><rect x="-30" y="-24" width="${w + 60}" height="${h + 90}" fill="#e9ece9"/>${Pixel.marca(Pixel.crudo(() => capasObra(o)), -30, -24, w + 60, h + 40)}<text x="${w / 2}" y="${h + 26}" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="15" fill="${TINTA}">${esc(d.t)}</text><text x="${w / 2}" y="${h + 45}" text-anchor="middle" font-family="sans-serif" font-size="11" fill="${TINTA}">${esc(d.mat(numItems(o)))}</text></svg>`);
   });
 }
 
@@ -194,9 +195,9 @@ class Labor {
   guarda() { if (this.o.f !== 'boceto') { Guardado.d.labor = this.o; Guardado.guarda(); } }
   dice(t) { if (this.regla.textContent !== t) { this.regla.textContent = t; FX._an(this.regla, [{ transform: 'translateY(-6px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 200 }); } }
   /* ---- dibujo ---- */
-  dibuja(modo = this.o.f === 'compone' ? 'compone' : this.o.f === 'labor' ? 'labor' : 'fin') { this.modo = modo; this.lz.innerHTML = svgObra(this.o, modo, 'class="obraSvg"'); this.svg = this.lz.firstChild; this.gi = $$('.its > g', this.svg); this.gv = $('.viva', this.svg); this.pintaViva(); }
-  pintaItem(i, k) { const { o, d } = this; this.gi[i].innerHTML = d.item(o, i, k == null ? d.pasos(o, i) : k, this.modo === 'labor' && i >= o.i ? 'labor' : this.modo === 'labor' ? 'fin' : this.modo); }
-  pintaViva(k = 0) { const { o, d } = this; if (this.gv) this.gv.innerHTML = this.modo === 'labor' && o.i < numItems(o) ? d.viva(o, o.i, k) : ''; }
+  dibuja(modo = this.o.f === 'compone' ? 'compone' : this.o.f === 'labor' ? 'labor' : 'fin') { this.modo = modo; this.lz.innerHTML = Pixel.crudo(() => svgObraV(this.o, modo, 'class="obraSvg"')); this.svg = this.lz.firstChild; this.gi = $$('.its > g', this.svg); this.gv = $('.viva', this.svg); [$('.base', this.svg), ...this.gi, $('.cima', this.svg)].forEach(n => Pixel.grupo(n)); this.pintaViva(); }
+  pintaItem(i, k) { const { o, d } = this; this.gi[i].innerHTML = Pixel.crudo(() => d.item(o, i, k == null ? d.pasos(o, i) : k, this.modo === 'labor' && i >= o.i ? 'labor' : this.modo === 'labor' ? 'fin' : this.modo)); Pixel.grupo(this.gi[i]); }
+  pintaViva(k = 0) { const { o, d } = this; if (this.gv) this.gv.innerHTML = this.modo === 'labor' && o.i < numItems(o) ? Pixel.crudo(() => d.viva(o, o.i, k)) : ''; if (this.gv) Pixel.grupo(this.gv); }
   pant(x, y) { const m = this.svg.getScreenCTM(); return [m.a * x + m.e, m.d * y + m.f, m.a]; }
   aObra(e) { const m = this.svg.getScreenCTM(); return [(e.clientX - m.e) / m.a, (e.clientY - m.f) / m.d]; }
   colorItem(i) { const s = this.o.s[i % Math.max(1, this.o.s.length)]; if (this.n === 6) return FAM[this.d.hilos[this.o.op.hilo || 0]].t[0]; const p = s && (s.w && this.modo === 'labor' ? s.w : s.p || s); return p ? p.c || lchDe(p) : FAM.blanco.t[0]; }
@@ -223,7 +224,7 @@ class Labor {
   listo() { this.bd.disabled = !this.hist.length; this.bp && this.bp.classList.toggle('apagado', !this.completo()); }
   foto() { this.hist.push(JSON.stringify(this.o.s)); }
   bandeja() {
-    const { d } = this; $$('.bt', this.tabs).forEach((n, i) => n.classList.toggle('on', i === this.tab)); const l = piezasDe(d.ids[this.tab]); if (!this.pincel || !l.includes(this.pincel)) this.pincel = l[0];
+    const { d } = this; $$('.bt', this.tabs).forEach((n, i) => n.classList.toggle('on', i === this.tab)); const l = piezasDe(d.ids[this.tab]).filter(p => !d.solo || p.m === d.solo); if (!this.pincel || !l.includes(this.pincel)) this.pincel = l[0];
     const bs = l.map((p, i) => { const b = el('button', { class: 'ficha' + (p === this.pincel ? ' on' : ''), 'aria-label': nombre(p), svg: svgPieza(p), onclick: () => { this.pincel = p; bs.forEach(n => n.classList.toggle('on', n === b)); Sonido.material(MAT[p.m].son, .7); FX.posa(b.firstChild, .7); this.dice(nombre(p)); } }); b._p = p; FX.entra(b, i * 12); return b; }); this.ban.replaceChildren(...bs); this.ban.scrollLeft = 0;
   }
   pon(i) {

@@ -8,7 +8,7 @@
    `pide` es una ficha de atributos: {color:'rojo', forma:'cubo'} */
 
 const CAPITULOS = [
-  { n: 1, id: 'Botones', caja: 'Botones', hallazgo: 'Escarpia' },
+  { n: 1, id: 'Botones', caja: 'Costura', hallazgo: 'Escarpia' },
   { n: 2, id: 'Hilos y lanas', caja: 'Hilos y lanas', hallazgo: 'Manecilla' },
   { n: 3, id: 'Papeles y washi', caja: 'Papeles y washi', hallazgo: 'Tirador' },
   { n: 4, id: 'Cuentas y abalorios', caja: 'Cuentas', hallazgo: 'Cierre de ventana' },
@@ -45,14 +45,14 @@ function surtido(m, color, i, r) {
 
 const NIVELES = [
   /* ---------------- 1. Botones: agrupar ---------------- */
-  { id: '1.1', t: 'Tres colores', regla: 'Por color', imp: 'Por color', mat: 'botones', demo: 'arrastra', haz() {
-    const cs = comps(C3.map(c => [FAM[c].n, { color: c }]), 4), ps = C3.flatMap(c => rep(4, () => ({ m: 'botón', color: c, tono: 0, agujeros: 2 })));
+  { id: '1.1', t: 'Tres colores', regla: 'Por color', imp: 'Por color', mat: 'cosas de costura', demo: 'arrastra', haz() {
+    const cs = comps(C3.map(c => [FAM[c].n, { color: c }]), 4), ps = C3.flatMap(c => [{ m: 'botón', color: c, tono: 0, agujeros: 4, d: 44 }, { m: 'ovillo', color: c, tono: 0 }, { m: 'washi', color: c, tono: 0, estampado: 'liso' }, { m: 'cuenta', color: c, tono: 0, forma: 'redonda', sup: 'lisa' }]);
     return { cs, ps: conFijas(ps, cs, 1) };
   } },
-  { id: '1.2', t: 'Cinco colores', regla: 'Por color', imp: 'Por color', mat: 'botones', demo: 'toques', dentro: 'd', haz(r) {
-    const cs = comps(C5.map(c => [FAM[c].n, { color: c }]), 4), ps = C5.flatMap(c => rep(4, i => ({ m: 'botón', color: c, tono: i % 2, agujeros: 4, d: [25, 34, 46, 34][i] })));
+  { id: '1.2', t: 'Cinco colores', regla: 'Por color', imp: 'Por color', mat: 'cosas de costura', demo: 'toques', haz(r) {
+    const cs = comps(C5.map(c => [FAM[c].n, { color: c }]), 4), ps = C5.flatMap(c => [{ m: 'botón', color: c, tono: 0, agujeros: 4, d: 46 }, { m: 'botón', color: c, tono: 1, agujeros: 2, forma: 'flor', d: 32 }, { m: 'cuenta', color: c, tono: 0, forma: 'cubo' }, { m: 'ovillo', color: c, tono: 1 }]);
     ps.filter(p => p.d === 46).slice(0, 2).forEach(p => { p.fija = 1; });
-    return { cs, ps: detalles(r, ps, 5, 'giro', p => p.d > 30) };
+    return { cs, ps: detalles(r, detalles(r, ps, 3, 'giro', p => p.m === 'botón'), 2, 'suelto', p => p.m === 'ovillo') };
   } },
   { id: '1.3', t: 'Mira los agujeros', regla: 'Por agujeros', imp: 'Por agujeros', mat: 'botones', haz(r) {
     const cs = comps([['Dos', { agujeros: 2 }], ['Cuatro', { agujeros: 4 }], ['De pie', { agujeros: 'pie' }]], 8);

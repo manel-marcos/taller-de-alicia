@@ -10,27 +10,35 @@ function estadoNuevo(def, sem) {
   ps.filter(p => p.fija).forEach(p => { const ci = cs.findIndex(c => cumple(p, c.pide)), c = cs[ci], k = p.sitio != null ? p.sitio : c.items.indexOf(null); c.items[k] = p.i; p.en = ci; });
   return { id: def.id, sem, vc: 0, b: 0, ps, cs, cab: d.cab || null, orden: [], llen: [], asoma: [], fase: 'caja' };
 }
-const CAJA = `<svg viewBox="-60 -52 120 104" aria-hidden="true">${E(2, 44, 54, 8, TINTA, 'opacity=".16"')}<path d="M-46 -16H46L42 44H-42Z" fill="#c99f68" stroke="#7d5a30" stroke-width="2"/><path d="M20 -16H46L42 44H18Z" fill="#a97f4b" opacity=".45"/><g class="tapa"><path d="M-46 -16L-54 -38L-6 -34L0 -16Z" fill="#e0bd8a" stroke="#7d5a30" stroke-width="2"/><path d="M46 -16L54 -38L6 -34L0 -16Z" fill="#d6b07a" stroke="#7d5a30" stroke-width="2"/></g><rect x="-31" y="0" width="62" height="28" rx="2" fill="#fbfaf5" stroke="#7d5a30"/></svg>`;
-const ICO = {
-  lampara: `<svg viewBox="0 0 24 24">${L('M8 21H18M13 21L9 12L14 7', 'currentColor', 2)}${P('M11.6 3.2L20.4 9.6L15 14.4Q10 13 9.6 6.4Z', 'currentColor')}</svg>`,
-  deshacer: `<svg viewBox="0 0 24 24">${L('M9 5L4 10L9 15M4.6 10H14A5.4 5.4 0 0 1 14 20.6H9', 'currentColor', 2.3)}</svg>`,
-  menu: `<svg viewBox="0 0 24 24">${L('M4 7H20M4 12H20M4 17H20', 'currentColor', 2.3)}</svg>`,
-};
+const CAJA = (() => {
+  const z = q => Pixel.marca(q, -60, -52, 120, 104), M = 'stroke="#6b4a24" stroke-width="2"';
+  return `<svg viewBox="-60 -52 120 104" aria-hidden="true">${z(E(2, 44, 54, 7, TINTA, 'opacity=".2"') + P('M-46 -16H46L42 44H-42Z', '#c99f68', M) + P('M22 -15H45L41 43H20Z', '#b0854f') + P('M-45 -15H45L44.6 -11H-44.6Z', '#8a6236') + L('M-34 36H-20M-30 40H-24M26 -4H36', '#a97f4b', 2) + R(-31, 0, 62, 28, 0, '#fbfaf5', M))}<g class="tapa">${z(P('M-46 -16L-54 -38L-6 -34L0 -16Z', '#e6c493', M) + P('M46 -16L54 -38L6 -34L0 -16Z', '#d6b07a', M) + L('M-48 -33L-12 -30', '#f3dcb4', 2))}</g></svg>`;
+})();
+const ICO = Object.fromEntries(Object.entries({
+  lampara: L('M7 21H19M13 21L9 13L14 8', TINTA, 2) + P('M11 3L21 9.6L15 15Q10 13 9 6Z', '#dba726', `stroke="${TINTA}" stroke-width="1.5"`),
+  deshacer: L('M4.5 9.5H15A5 5 0 0 1 15 19.5H9', TINTA, 2.4) + P('M9.5 3.5V15.5L2.5 9.5Z', TINTA),
+  menu: R(3, 5, 18, 3, 0, TINTA) + R(3, 11, 18, 3, 0, TINTA) + R(3, 17, 18, 3, 0, TINTA),
+}).map(([k, s]) => [k, `<svg viewBox="0 0 24 24">${Pixel.marca(s, 0, 0, 24, 24, 1.5)}</svg>`]));
+
+/** Cada capítulo tiene su tapete: el fondo cambia según avanza la partida. */
+const TAPETES = [['#8fb3a5', '#7fa496', '#6f9486'], ['#b7aed0', '#a79dc3', '#8d82ad'], ['#e2b89d', '#d5a78a', '#b98869'], ['#9db5cf', '#8da6c2', '#7690ae'], ['#d8c48f', '#c9b47c', '#a99257'], ['#7f79a3', '#726c96', '#5b557d']];
+/** Dos piezas son gemelas si a la vista son la misma, aunque cambie un poco el tamaño o el tono. */
+const gemelaDe = p => ['m', 'color', 'forma', 'agujeros', 'estampado', 'motivo', 'sup', 'punta', 'lleno', 'silueta'].map(k => p[k]).join();
 
 class Mesa {
   /** ev: { guarda, cerrado, menu, visto(clave) → bool } */
   constructor(raiz, def, est, ev, retoque) {
     Object.assign(this, { raiz, def, est, ev, retoque, sel: [], hist: [], asoma: new Set(est.asoma), fuera: new Set(), amp: null, luz: 0, frente: null, n: [], clave: [], ptr: null, man: null, vivo: true, ultimoToque: performance.now() });
     this.cap = def.cap || capDe(def.id); Sonido.cap = this.cap;
-    this.monta(); this.dispone(); this.pintaTodo(0);
-    this._res = () => { this.dispone(); this.sueltaMano(); this.pintaTodo(0); if (this.cajaN && !this.volcando) { this.cajaN.remove(); this.cajaN = null; this.ponCaja(); } }; addEventListener('resize', this._res);
+    this.monta(); this.camp = !def.gen && !est.copia; { const t = TAPETES[(this.cap || 1) - 1] || TAPETES[0]; ['--tapete', '--linea', '--borde'].forEach((k, i) => this.esc.style.setProperty(k, t[i])); } this.dispone(); this.pintaTodo(0);
+    this._res = () => { this.dispone(); this.sueltaMano(); this.pintaTodo(0); if (this.cajaN && !this.volcando) { this.cajaN.remove(); this.cajaN = null; this.enc?.remove(); this.ponCaja(); } }; addEventListener('resize', this._res);
     if (retoque) this.saca('todo');
     else if (est.fase === 'listo') { est.ola = 1; this.saca('todo'); }
     else if (est.vc === 0 || (this.vacia() && est.vc < (def.vuelcos || 1))) this.ponCaja();
     else this.comprueba(true);
-    this.reloj = setInterval(() => this.ocioso(), 1000);
+    this.reloj = setInterval(() => this.ocioso(), 1000); Musica.tension(retoque ? 1 : Sorpresa.parte(this)); Sorpresa.empieza(this);
   }
-  destruye() { this.vivo = false; this.man = null; clearInterval(this.reloj); clearTimeout(this._dice); removeEventListener('resize', this._res); this.raiz.replaceChildren(); }
+  destruye() { this.vivo = false; this.man = null; clearInterval(this.reloj); clearInterval(this._bri); clearTimeout(this._dice); removeEventListener('resize', this._res); this.raiz.replaceChildren(); }
 
   /* ================= montaje ================= */
   monta() {
@@ -88,10 +96,10 @@ class Mesa {
     return { x: g_.cx + x, y: g_.cy + y, k: q.k, r: p.pend && p.det === 'giro' ? p.ang : 0, v: 'hueco', ancho: q.eje === 'y' ? q.w - 8 : 0 };
   }
   pinta(p, L_) {
-    const n = this.n[p.i], u = this.g.u, q = L_.ancho ? { ...p, madeja: L_.ancho } : p, k = [L_.v, p.pend, L_.ancho, u, Ajuste.marcas].join();
+    const n = this.n[p.i], u = this.g.u, q = L_.ancho ? { ...p, madeja: L_.ancho } : p, k = [L_.v, p.pend, L_.ancho, u, Ajuste.marcas, L_.r || 0].join();
     if (this.clave[p.i] === k) return;
     const antes = this.clave[p.i]; this.clave[p.i] = k; const [w, h] = medida(q, L_.v); n._w = w; n._h = h;
-    n._r.innerHTML = svgPieza(q, L_.v, !!p.pend) + (Ajuste.marcas && p.color && this.marcable() ? marcaColor(p.color) : '');
+    n._r.innerHTML = svgPieza(q, L_.v, !!p.pend, '', L_.r || 0) + (Ajuste.marcas && p.color && this.marcable() ? marcaColor(p.color) : '');
     n.style.width = w * u + 'px'; n.style.height = h * u + 'px';
     if (antes && L_.ancho && antes.split(',')[0] === 'mesa') FX._an(n._r, [{ transform: 'scale(.2,1.15)' }, { transform: 'scale(1.04,.94)', offset: .7 }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' });
   }
@@ -101,15 +109,16 @@ class Mesa {
     if (!q) { n.style.visibility = 'hidden'; n._L = null; return; }
     this.pinta(p, q); if (n.style.visibility) { n.style.visibility = ''; ms = 0; }
     const u = this.g.u; n._L = q; n.style.transition = ms && !calma() ? `transform ${ms}ms ${ease}` : 'none'; n._g.style.transition = n.style.transition;
-    n.style.transform = `translate(${(q.x - n._w / 2) * u}px,${(q.y - n._h / 2) * u}px) scale(${q.k})`; n._g.style.transform = q.r ? `rotate(${q.r}deg)` : '';
+    n.style.transform = `translate(${(q.x - n._w / 2) * u}px,${(q.y - n._h / 2) * u}px) scale(${q.k})`; n._g.style.transform = ''; { const r0 = n._ang || 0, r = n._ang = q.r || 0; if (r0 !== r && ms) FX._an(n._g, [{ transform: `rotate(${r0 - r}deg)` }, { transform: 'none' }], { duration: Math.max(ms, 160), easing: ease }); }
     n.classList.toggle('apoyada', !!p.ap || this.asoma.has(p.i)); n.classList.toggle('elegida', this.sel.includes(p.i)); n.classList.toggle('fija', !!p.fija);
     n.setAttribute('aria-label', nombre(p) + (p.fija ? ', muestra' : p.en < 0 ? ', en la mesa' : p.ap ? ', apoyada' : ', en su sitio'));
   }
   pintaTodo(ms = 160) { this.geo(this.fantasmaIdx); this.pintaCajon(); this.est.ps.forEach(p => { if (!this.man || !this.man.ids.includes(p.i)) this.mueve(p, ms); }); this.pintaRegla(); this.pintaFranja(); }
   pintaCajon() {
-    const { def, est, g: g_, G } = this, u = g_.u, H = g_.hc; let s = fondoCajon(def, est, G, H);
-    est.cab && est.cab.filter(c => (c.b || 0) === est.b).forEach(c => { s += cabecera(c, est, H); });
-    G.forEach((q, i) => { if (q && q.eje === 'c') s += cabCarril(est, i, q); });
+    const { def, est, g: g_, G } = this, u = g_.u, H = g_.hc, s = Pixel.escena(() => {
+      let s = fondoCajon(def, est, G, H); est.cab && est.cab.filter(c => (c.b || 0) === est.b).forEach(c => { s += cabecera(c, est, H); });
+      G.forEach((q, i) => { if (q && q.eje === 'c') s += cabCarril(est, i, q); }); return s;
+    }, -10, -10, ANCHO + 20, H + 20);
     if (this._f !== s + u) { this._f = s + u; this.fondo.innerHTML = `<svg viewBox="-10 -10 ${ANCHO + 20} ${H + 20}" style="left:${-10 * u}px;top:${-10 * u}px;width:${(ANCHO + 20) * u}px;height:${(H + 20) * u}px" aria-hidden="true">${s}</svg>`; }
     const r = [], d = [];
     G.forEach((q, i) => {
@@ -164,17 +173,18 @@ class Mesa {
 
   /* ================= la caja y el vuelco ================= */
   ponCaja() {
-    if (this.cajaN) return; const { def, est, g: g_ } = this, n = est.ps.filter(p => p.vu === est.vc && !p.fija).length, mat = (def.mats || [])[est.vc] || def.mat, m = Math.min(g_.mw * .62, g_.mh * .82, 190);
-    this.cajaN = el('button', { class: 'caja', 'aria-label': `Abrir la caja: ${n} ${mat}`, style: `width:${m * g_.u}px;height:${m * .87 * g_.u}px;left:${(g_.mx + (g_.mw - m) / 2) * g_.u}px;top:${(g_.my + (g_.mh - m * .87) / 2) * g_.u}px`, onclick: () => this.vuelca() }, el('span', { class: 'dib', svg: CAJA }), el('b', { style: `font-size:${m * .083 * g_.u}px` }, String(n), el('small', {}, mat)));
+    if (this.cajaN) return; const { def, est, g: g_ } = this, n = est.ps.filter(p => p.vu === est.vc && !p.fija).length, mat = (def.mats || [])[est.vc] || def.mat, enc = this.camp && !this.retoque && est.vc === 0 && ENCARGOS[def.id], ar = enc ? 64 : 0, m = Math.min(g_.mw * .62, (g_.mh - ar) * (enc ? 1.02 : .82), 190);
+    this.cajaN = el('button', { class: 'caja', 'aria-label': `Abrir la caja: ${n} ${mat}`, style: `width:${m * g_.u}px;height:${m * .87 * g_.u}px;left:${(g_.mx + (g_.mw - m) / 2) * g_.u}px;top:${(g_.my + ar + (g_.mh - ar - m * .87) / 2) * g_.u}px`, onclick: () => this.vuelca() }, el('span', { class: 'dib', svg: CAJA }), el('b', { style: `font-size:${m * .083 * g_.u}px` }, String(n), el('small', {}, mat)));
     this.esc.append(this.cajaN); FX.entra(this.cajaN); if (est.vc === 0 && !def.libre) this.dice(def.t, 2200);
+    if (enc) { const w = Math.min(g_.mw - 8, 340); this.esc.append(this.enc = el('button', { class: 'encargo', 'aria-label': `${enc[0]}: ${enc[1]}`, style: `left:${(g_.mx + (g_.mw - w) / 2) * g_.u}px;top:${(g_.my + 3) * g_.u}px;width:${w * g_.u}px`, onclick: e => { Sonido.voz(enc[0]); FX.salta(e.currentTarget.firstChild, 8 * g_.u, 340); } }, el('i', { svg: retrato(enc[0]) }), el('span', {}, el('b', {}, enc[0]), enc[1]))); FX.entra(this.enc, 160); setTimeout(() => this.vivo && this.enc && Sonido.voz(enc[0]), 420 * TURBO.k); }
   }
   async vuelca() {
     const { def, est, g: g_ } = this; if (!this.cajaN || this.volcando) return;
     if (this.aclara()) return;                       // si algo sigue pendiente, primero lo enseña
     this.volcando = true; Sonido.despierta(); const caja = this.cajaN, cx = g_.mx + g_.mw / 2, cy = g_.my + g_.mh / 2;
-    FX._an(caja, [{ transform: 'scale(1)' }, { transform: 'scale(1.1,.86)', offset: .3 }, { transform: 'scale(.92,1.16) translateY(-10%)', offset: .6 }, { transform: 'scale(1)' }], { duration: 360, easing: 'ease-out' }); caja.classList.add('abierta');
+    FX._an(caja, [{ transform: 'scale(1)' }, { transform: 'scale(1.1,.86)', offset: .3 }, { transform: 'scale(.92,1.16) translateY(-10%)', offset: .6 }, { transform: 'scale(1)' }], { duration: 360, easing: 'ease-out' }); caja.classList.add('abierta'); if (this.enc) { quita(this.enc, 240); this.enc = null; }
     Sonido.material('suelta'); await duerme(calma() ? 0 : 220); if (!this.vivo) return;
-    const v = est.vc, l = est.ps.filter(p => p.vu === v && p.en < 0); est.vc = v + 1; est.fase = 'orden'; if (def.bandejas) est.b = v;
+    const v = est.vc, l = est.ps.filter(p => p.vu === v && p.en < 0); est.vc = v + 1; est.fase = 'orden'; if (def.bandejas) est.b = v; Sorpresa.vuelco(this);
     this.reparte(l); Sonido.material('vuelco'); vibra(14); this.fuera.clear(); this.geo(); this.pintaCajon();
     const cols = l.slice(0, 8).map(p => tinte(lchDe(p)).l); FX.estalla(cx * g_.u, cy * g_.u, { f: ['chispa', 'polvo', 'papel'], c: cols, n: 34, v: 9, sube: 5, g: .24, s: 9, vida: 1000, e: Math.min(1.5, g_.u) });
     est.ps.filter(p => p.en >= 0).forEach(p => this.mueve(p, 0));
@@ -188,7 +198,7 @@ class Mesa {
     this.pintaRegla(); this.pintaFranja(); FX._an(caja, [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(30%) scale(.7)' }], { duration: 300, fill: 'forwards' });
     this.cajaN = null; setTimeout(() => caja.remove(), 300); this.guarda();
     await duerme(calma() ? 0 : 570 + l.length * 24); this.volcando = false; if (!this.vivo) return;
-    if (/^toques/.test(def.demo || '') && !this.ev.visto(def.demo)) this.demoToques();
+    if (/^toques/.test(def.demo || '') && Avance.util('pinzas') && !this.ev.visto(def.demo)) this.demoToques();
   }
   /** Reparte las piezas por la mesa: rejilla con desorden, sin taparse. */
   reparte(l) {
@@ -282,7 +292,7 @@ class Mesa {
     const clave = this.claveGrupo(ci), ya = est.orden.includes(clave), listo = !def.libre && this.grupoListo(ci);
     if (def.libre) { if (!ya) est.orden.push(ci); est.orden = est.orden.filter(i => est.cs[i] && est.cs[i].items.length); } else { est.orden = est.orden.filter(k => this.grupoListo(k)); if (listo && !est.orden.includes(clave)) est.orden.push(clave); }
     const final = this.listo() && !est.ola, k = def.libre ? c.items.length : this.grupoDe(ci).reduce((s, i) => s + est.cs[i].items.filter(z => z != null && !this.pz(z).ap).length, 0);
-    const rotulos = this.descubre(ci, p);
+    const rotulos = this.descubre(ci, p); Musica.tension(Sorpresa.parte(this)); Sorpresa.coloca(this, p); Sorpresa.mira(this);
     setTimeout(() => {
       if (!this.vivo) return; const u = this.g.u, L_ = n._L; if (!L_) return; const x = this.g.bx + L_.x * u, y = this.g.by + L_.y * u, e = lim(u * .8, .7, 1.7);
       if (p.ap) { Sonido.material('fieltro'); FX.posa(n._r, .35); if (p.mal === 2) this.agranda(ci); return; }
@@ -347,7 +357,7 @@ class Mesa {
     this.ultimoToque = performance.now(); Sonido.despierta(); this.paraDemo();
     if (this.ptr != null) { const q = this.q, vacio = q && (q.modo === 'nada' || q.modo === 'toque' && !q.p), nuevo = q && e.isPrimary && (e.pointerType !== 'touch') === q.fino; if (q && !vacio && !nuevo) return; this.arriba({ pointerId: this.ptr }, true); }
     if (this.pauta) { this.pauta.salta(); return; }
-    const [x, y] = this.xy(e), tir = e.target.closest('.tirador'); if (e.target.closest('button,input') && !tir) return;
+    const [x, y] = this.xy(e), tir = e.target.closest('.tirador'); const so = e.target.closest('.sorp'), deb = so && this.bajo(x, y); if (deb && deb.en < 0) { if (so.classList.contains('pompa')) so.click(); } else if (e.target.closest('button,input') && !tir) return;
     if (e.button > 0 || this.volcando) return; this.ptr = e.pointerId; try { this.esc.setPointerCapture(e.pointerId); } catch (_) { /* sin captura */ }
     const fino = e.pointerType !== 'touch', q = this.q = { x0: x, y0: y, x, y, t: performance.now(), fino, modo: 'toque', p: null, ult: null }; e.preventDefault();
     if (tir) { q.modo = 'cierra'; q.d = 0; this.movil.style.transition = 'none'; this.tir.classList.add('pulsa'); Sonido.material('coge'); return; }
@@ -404,9 +414,15 @@ class Mesa {
   indiceCarril(ci, x, y) { const q = this.G[ci], rx = x - this.g.cx, ry = y - this.g.cy; let m = 0; q.sl.forEach((s, i) => { if (dist(s[0], q.eje === 'y' ? s[1] : s[1], q.eje === 'y' ? s[0] : rx, q.eje === 'x' ? s[1] : ry) < dist(q.sl[m][0], q.sl[m][1], q.eje === 'y' ? q.sl[m][0] : rx, q.eje === 'x' ? q.sl[m][1] : ry)) m = i; }); return m; }
   elige(p) {
     const una = this.est.cs[0].tipo === 'carril' || p.en >= 0, i = this.sel.indexOf(p.i);
-    if (i >= 0) this.sel.splice(i, 1); else if (una || (this.sel.length && this.pz(this.sel[0]).en >= 0)) this.sel = [p.i]; else if (this.sel.length < 6) this.sel.push(p.i); else { FX.sacude(this.n[p.i]._r, 2, 'X'); return this.dice('Hasta seis a la vez', 1800); }
+    const ah = performance.now(), doble = this._dt && this._dt[0] === p.i && ah - this._dt[1] < 380; this._dt = [p.i, ah]; if (doble && !una && Avance.util('gemelas')) return this.gemelas(p); const tope = Avance.util('pinzas') || !this.camp ? 6 : 1;
+    if (i >= 0) this.sel.splice(i, 1); else if (una || (this.sel.length && this.pz(this.sel[0]).en >= 0)) this.sel = [p.i]; else if (tope === 1) this.sel = [p.i]; else if (this.sel.length < tope) this.sel.push(p.i); else { FX.sacude(this.n[p.i]._r, 2, 'X'); return this.dice('Hasta seis a la vez', 1800); }
     Sonido.material('coge'); vibra(8); if (this.est.cs[0].tipo === 'carril') this.sonar(p); FX.coge(this.n[p.i]._r); this.est.ps.forEach(q => this.n[q.i].classList.toggle('elegida', this.sel.includes(q.i))); this.marcaDestinos();
     if (this.sel.length) this.dice(nombre(p), 1800);
+  }
+  /** Herramienta: dos toques seguidos cogen todas las gemelas de la mesa. */
+  gemelas(p) {
+    const k = gemelaDe(p), l = this.enMesa().filter(q => gemelaDe(q) === k); this._dt = null; if (l.length < 2) { this.sel = [p.i]; this.dice('Esta es única', 1800); } else { this.sel = [p.i, ...l.filter(q => q !== p).map(q => q.i)].slice(0, 12); this.dice(`${this.sel.length} iguales`, 1800); }
+    this.sel.forEach((i, j) => { this.n[i].classList.add('elegida'); FX.salta(this.n[i]._r, 10 * this.g.u, 320, j * 40); }); this.sel.slice(0, 6).forEach((_, j) => Sonido.nota(3 + j, .45, j * .05)); this.est.ps.forEach(q => this.n[q.i].classList.toggle('elegida', this.sel.includes(q.i))); this.marcaDestinos();
   }
   nadaElegido() { this.sel = []; this.est.ps.forEach(q => this.n[q.i].classList.remove('elegida')); this.marcaDestinos(); }
   sonar(p) { const c = this.est.cs.find(q => q.pide && cumple(p, q.pide)); if (c && c.tipo === 'carril') { const t = p.v / (c.n - 1); Sonido.altura(this.def.inv ? 1 - t : t, .8); } else Sonido.material(MAT[p.m].son, .5); }
@@ -415,16 +431,16 @@ class Mesa {
   coge(p, fino) {
     const ids = this.sel.includes(p.i) ? [p.i, ...this.sel.filter(i => i !== p.i)] : [p.i]; if (ids.length === 1) this.nadaElegido();
     const L_ = this.n[p.i]._L; this.man = { ids, x: L_.x, y: L_.y, alza: fino ? 0 : 40, vx: 0, r: L_.r, capt: null, dx: L_.x - this.q.x0, dy: L_.y - this.q.y0, t: performance.now() }; ids.forEach(i => this.fuera.add(i));
-    this.asoma.delete(p.i); ids.forEach(i => { const n = this.n[i]; n.classList.add('mano'); n.style.transition = 'none'; n._g.style.transition = 'none'; if (this.pz(i).en >= 0) this.pinta(this.pz(i), { v: 'mesa' }); });
+    this.asoma.delete(p.i); ids.forEach(i => { const n = this.n[i]; n.classList.add('mano'); n.style.transition = 'none'; n._g.style.transition = 'none'; if (this.pz(i).en >= 0) this.pinta(this.pz(i), { v: 'mesa', r: this.pz(i).pend && this.pz(i).det === 'giro' ? this.pz(i).ang : 0 }); });
     Sonido.material('coge'); vibra(8); FX.coge(this.n[p.i]._r); if (p.en >= 0 && this.est.cs[p.en].tipo === 'elast') { this.geo(); this.est.ps.forEach(q => !ids.includes(q.i) && this.mueve(q, 150)); }
     if (this.frente === 'todo' && !this.def.libre) this.saca(null); this.marcaDestinos(); const a = () => { if (!this.man) return; this.cuadroMano(); requestAnimationFrame(a); }; requestAnimationFrame(a);
   }
   /** Un fotograma de arrastre: sigue al dedo, se inclina con la velocidad y se deja atraer por el imán. */
   cuadroMano() {
     const m = this.man, q = this.q; if (!q) return; const ah = performance.now(), dt = Math.min(3, (ah - m.t) / 16.67); m.t = ah; const p = this.pz(m.ids[0]), g_ = this.g, u = g_.u;
-    m.dx *= .8 ** dt; m.dy *= .8 ** dt; const sube = m.alza * lim((g_.H - q.y) / 60, 0, 1), fx = q.x + m.dx, fy = q.y + m.dy - sube, ult = !this.def.libre && this.enMesa().filter(z => !m.ids.includes(z.i)).length === 0, rad = ult ? 48 : 32;
+    m.dx *= .8 ** dt; m.dy *= .8 ** dt; const sube = m.alza * lim((g_.H - q.y) / 60, 0, 1), fx = q.x + m.dx, fy = q.y + m.dy - sube, ult = !this.def.libre && this.enMesa().filter(z => !m.ids.includes(z.i)).length === 0, im = Avance.util('iman') ? 14 : 0, rad = (ult ? 48 : 32) + im;
     let d = this.destino(fx, fy, p, rad); const c0 = m.capt;
-    if (c0) { const s = this.xyHueco(c0, p), dd = s ? dist(fx, fy, s.x, s.y) : 1e9; if (this.est.cs[c0.ci].tipo !== 'elast') { if (d && (d.ci !== c0.ci || d.idx !== c0.idx) && d.d > dd - 8) d = c0; else if (!d && dd < (ult ? 60 : 44)) d = c0; } }
+    if (c0) { const s = this.xyHueco(c0, p), dd = s ? dist(fx, fy, s.x, s.y) : 1e9; if (this.est.cs[c0.ci].tipo !== 'elast') { if (d && (d.ci !== c0.ci || d.idx !== c0.idx) && d.d > dd - 8) d = c0; else if (!d && dd < (ult ? 60 : 44) + im) d = c0; } }
     if ((d ? d.ci + '/' + d.idx : '') !== (c0 ? c0.ci + '/' + c0.idx : '')) {
       m.capt = d; const t = d && this.est.cs[d.ci].tipo, antes = this.fantasmaIdx || this.abre; this.fantasmaIdx = t === 'elast' ? { ci: d.ci, idx: d.idx, n: m.ids.length } : null; this.abre = t === 'carril' ? d : null;
       if (d) { Sonido.material('tic', .45); vibra(4); } if (this.fantasmaIdx || this.abre || antes) { this.geo(this.fantasmaIdx); this.est.ps.forEach(z => !m.ids.includes(z.i) && this.mueve(z, 150)); }
@@ -432,7 +448,7 @@ class Mesa {
     }
     let tx = fx, ty = fy, f = .72, k = 1.12; if (m.capt) { const s = this.xyHueco(m.capt, p); if (s) { tx = mezcla(s.x, fx, .16); ty = mezcla(s.y, fy, .16); f = .34; k = 1.08 * Math.max(.6, s.k); } }
     const a = 1 - (1 - f) ** dt, x0 = m.x; m.x += (tx - m.x) * a; m.y += (ty - m.y) * a; const v = (m.x - x0) / dt; m.vx = mezcla(m.vx, v, .35); m.kk = mezcla(m.kk || 1, k, .3); const giro = lim(m.vx * 1.7, -16, 16);
-    m.ids.forEach((i, j) => { const n = this.n[i], pp = this.pz(i); n._mx = j ? mezcla(n._mx == null ? (n._L ? n._L.x : m.x) : n._mx, m.x + j * 11, .3) : m.x; n._my = j ? mezcla(n._my == null ? (n._L ? n._L.y : m.y) : n._my, m.y + j * 7, .3) : m.y; n.style.zIndex = 60 - j; n.style.transform = `translate(${(n._mx - n._w / 2) * u}px,${(n._my - n._h / 2) * u}px) scale(${m.kk})`; n._g.style.transform = `rotate(${(pp.pend && pp.det === 'giro' ? pp.ang : 0) + giro}deg)`; });
+    m.ids.forEach((i, j) => { const n = this.n[i]; n._mx = j ? mezcla(n._mx == null ? (n._L ? n._L.x : m.x) : n._mx, m.x + j * 11, .3) : m.x; n._my = j ? mezcla(n._my == null ? (n._L ? n._L.y : m.y) : n._my, m.y + j * 7, .3) : m.y; n.style.zIndex = 60 - j; n.style.transform = `translate(${(n._mx - n._w / 2) * u}px,${(n._my - n._h / 2) * u}px) scale(${m.kk})`; n._g.style.transform = `rotate(${giro}deg)`; });
     if (Math.abs(v) > 2.4) FX.estela(g_.bx + m.x * u, g_.by + m.y * u, lchDe(p), lim(u * .8, .7, 1.6));
   }
   xyHueco(d, p) { const q = this.G[d.ci]; if (!q) return null; if (q.ficha) return { x: this.g.cx + q.x + q.w / 2, y: this.g.cy + q.y + 23, k: .6 }; const s = q.sl[d.idx]; return s ? { x: this.g.cx + s[0], y: this.g.cy + s[1] + ajusteY(p, this.est.cs[d.ci], q), k: q.k } : null; }
@@ -468,9 +484,9 @@ class Mesa {
       else { Sonido.material('tic', .5); FX.salta(this.n[p.i]._r, 4 * this.g.u, 240); }
     }
   }
-  remata(p, uno) {
+  remata(p, uno, eco) {
     if (!p.pend) return; p.pend = 0; const n = this.n[p.i], L_ = n._L, u = this.g.u; Sonido.material('tic', 1.2); Sonido.nota(5 + (this._rm = ((this._rm || 0) + 1) % 5), .35, 0, .3); this.mueve(p, 140, 'cubic-bezier(.3,1.9,.5,1)'); FX.late(n._r, 1.14, 260);
-    if (L_) FX.estalla(this.g.bx + L_.x * u, this.g.by + L_.y * u, { n: 7, c: ['#fff', tinte(lchDe(p)).l, '#f7e7a8'], v: 3.4, s: 7, e: lim(u * .8, .7, 1.6) }); if (uno) { this.pintaRegla(); this.guarda(); }
+    if (L_) FX.estalla(this.g.bx + L_.x * u, this.g.by + L_.y * u, { n: 7, c: ['#fff', tinte(lchDe(p)).l, '#f7e7a8'], v: 3.4, s: 7, e: lim(u * .8, .7, 1.6) }); if (L_ && !eco && Avance.util('soplo')) this.est.ps.filter(q => q.pend && q !== p && this.n[q.i]._L && dist(L_.x, L_.y, this.n[q.i]._L.x, this.n[q.i]._L.y) < 74).forEach((q, i) => setTimeout(() => this.vivo && this.remata(q, false, true), (70 + i * 55) * TURBO.k)); if (uno || eco) { this.pintaRegla(); this.guarda(); }
   }
 
   /* ---- lupa ---- */
