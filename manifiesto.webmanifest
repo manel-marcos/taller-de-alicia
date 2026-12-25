@@ -1,0 +1,14 @@
+{
+  "name": "El taller de Alicia",
+  "short_name": "El taller",
+  "lang": "es",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#dfe6e2",
+  "theme_color": "#dcc194",
+  "icons": [
+    { "src": "icono-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
